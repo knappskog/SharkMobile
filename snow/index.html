@@ -248,6 +248,8 @@ ol.steps li.done::after { content: " \2713"; }
 }
 #starter {
   padding: 8px 10px 10px;
+  overflow: hidden;
+  touch-action: none;
   background:
     radial-gradient(ellipse at 50% 0%, #6a4a38 0%, #1a120e 46%, #090807 100%);
 }
@@ -264,26 +266,47 @@ ol.steps li.done::after { content: " \2713"; }
 #starter .machine { width: 100%; height: 100%; filter: drop-shadow(0 18px 16px rgba(0,0,0,.45)); }
 #starter .cord {
   position: absolute; inset: 0; height: auto; border-radius: 0;
-  background: none; box-shadow: none; overflow: visible;
+  background: none; box-shadow: none; overflow: visible; touch-action: none;
 }
 #starter .handle {
-  position: absolute; left: 46%; top: 72%; width: 78px; height: 20px; border-radius: 10px;
-  background: linear-gradient(#f8e7c4, #c4924a 70%, #8a5a1c);
-  box-shadow: 0 4px 0 #5c3a10, inset 0 1px 0 #fff;
-  color: transparent; font-size: 0;
+  position: absolute; left: 0; top: 0; width: 76px; height: 76px; margin: 0;
+  border: 0; border-radius: 50%; padding: 0; color: transparent; font-size: 0;
+  background: rgba(255,255,255,.06);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.45);
+  touch-action: none; cursor: grab; z-index: 5;
 }
 #starter .handle::before, #starter .handle::after { display: none; }
 #starter .handle i {
-  display: block; width: 10px; height: 36px; margin: -18px auto 0; border-radius: 5px;
-  background: linear-gradient(#6e4a16, #3a250c); box-shadow: none;
+  position: absolute; left: 50%; top: 50%; width: 62px; height: 16px; margin: -8px 0 0 -31px;
+  border-radius: 8px; background: linear-gradient(#f8e7c4, #c4924a 70%, #8a5a1c);
+  box-shadow: 0 3px 0 #5c3a10;
 }
-#starter .part { min-height: 0; }
+#starter .handle i::before {
+  content: ""; position: absolute; left: 50%; top: -24px; width: 10px; height: 30px; margin-left: -5px;
+  border-radius: 5px; background: linear-gradient(#6e4a16, #3a250c);
+}
+#starter .pullhint {
+  position: absolute; width: 76px; height: 76px; margin: 0; pointer-events: none; z-index: 4;
+  animation: pullhint 1.15s ease-in-out infinite;
+}
+#starter .pullhint::before {
+  content: ""; position: absolute; left: 28px; top: 34px; width: 16px; height: 16px;
+  border-right: 4px solid #fff; border-bottom: 4px solid #fff; transform: rotate(45deg);
+  filter: drop-shadow(0 2px 0 rgba(0,0,0,.45));
+}
+#starter.dragging .pullhint, #engine.running .pullhint { display: none; }
+@keyframes pullhint {
+  0% { transform: translate(0, 0); opacity: .15; }
+  65% { transform: translate(36px, 78px); opacity: 1; }
+  100% { transform: translate(42px, 96px); opacity: 0; }
+}
+#starter .part { min-height: 0; touch-action: manipulation; }
 #starter .part.ign {
-  left: 58%; top: 46%; width: 54px; height: 54px; border-radius: 50%;
+  left: 50%; top: 44%; width: 54px; height: 54px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #6a7582, #1b2026 70%);
 }
-#starter .part.choke { left: 72%; top: 30%; width: 22px; height: 78px; border-radius: 8px; }
-#starter .part.bulb { left: 74%; top: 50%; width: 52px; height: 52px; }
+#starter .part.choke { left: 66%; top: 24%; width: 48px; height: 68px; border-radius: 10px; }
+#starter .part.bulb { left: 80%; top: 46%; width: 56px; height: 56px; }
 #starter .sw .lbl, #starter .bulb .lbl { font-size: 8px; }
 #starter .sw b, #starter .bulb b { font-size: 11px; }
 #starter ol.steps { color: #f6f1ea; font-size: 13px; }
@@ -374,6 +397,7 @@ ol.steps li.done::after { content: " \2713"; }
         <button class="part choke sw" id="chokeBtn" aria-label="Choke"><span class="lbl">Choke</span><b></b></button>
         <button class="part bulb" id="primeBtn"><span class="lbl">Primer</span><b>0</b></button>
         <div class="cord" id="cord">
+          <div class="pullhint" id="pullhint" aria-hidden="true"></div>
           <div class="handle" id="handle" aria-label="Pull cord"><i></i></div>
         </div>
       </div>
@@ -481,6 +505,7 @@ function resize() {
   const f = fieldRect();
   S = Math.min(f.w / W, f.h / H);
   offX = f.x + (f.w - W * S) / 2; offY = f.y + (f.h - H * S) / 2;
+  layoutPull();
 }
 window.addEventListener('resize', resize);
 if (window.visualViewport) {
@@ -1182,6 +1207,7 @@ function syncStarter() {
     : [['Ignition on', eng.ign], ['Choke on', eng.choke || eng.running], ['Press the primer 3 times', eng.prime >= 3 || eng.running], ['Pull the cord, fast. Expect a few tries.', eng.running], ['When it runs, choke off', eng.running && !eng.choke]];
   $('steps').innerHTML = steps.map(s => `<li class="${s[1] ? 'done' : ''}">${s[0]}</li>`).join('');
 }
+let layoutPull = () => {};
 function openStarter(warm) {
   state = 'start'; eng.warm = warm; eng.ign = warm; eng.choke = false; eng.prime = 0; eng.tries = 0; eng.flood = false; eng.running = false; eng.chokeT = 0;
   $('startTitle').textContent = warm ? 'Start her up again' : 'Start the engine';
@@ -1190,30 +1216,30 @@ function openStarter(warm) {
     5: 'New today: fuel runs down, so drive up to the red can to refill. And if a wolf turns up, keep moving. Stand still and it eats you. Run it over for a big bonus.' }[day];
   if (tip && !warm) say(tip);
   syncStarter(); show('starter');
+  layoutPull();
+  requestAnimationFrame(layoutPull);
 }
 function pull(strong) {
   if (eng.running) return;
-  if (!strong) { sfx.weak(); say('Too gentle. Give it a proper yank!'); return; }
-  sfx.cord(); jolt();
-  if (!eng.ign) { say('Nothing at all. The ignition is still off.'); return; }
-  let p;
-  if (eng.warm) {
-    if (eng.choke) { eng.flood = true; sfx.sputter(2); enginePuff(4, true); puffSmoke(4, true); say('Black smoke! She is warm already. Choke off and pull again.'); return; }
-    if (eng.flood) { eng.flood = false; sfx.sputter(2); enginePuff(3, true); say('Cough, cough. That cleared it out. Once more.'); return; }
-    p = [.45, .8, 1][Math.min(eng.tries, 2)];
-  } else {
-    if (eng.prime === 0) { say('Not even a cough. No fuel yet: press the primer.'); return; }
-    if (eng.prime > 5) { eng.prime -= 2; sfx.sputter(2); enginePuff(5, true); puffSmoke(4, true); say('Flooded! Too much primer. Keep pulling to clear it.'); syncStarter(); return; }
-    if (!eng.choke) { p = .04; }
-    else if (eng.prime < 3) p = [0, .1, .2, .3, .4, .5][Math.min(eng.tries, 5)];
-    else p = [0, .15, .35, .6, .85, 1][Math.min(eng.tries, 5)];
+  if (!strong) { sfx.weak(); say('Pull it further, down and away from the housing.'); return; }
+  if (!eng.ign) { sfx.weak(); say('Turn the ignition on, then pull the cord.'); return; }
+  if (eng.warm && eng.choke) { sfx.sputter(2); enginePuff(3, true); say('She is warm already. Turn the choke off, then pull.'); return; }
+  if (!eng.warm && !eng.choke) { sfx.sputter(1); say('Flip the choke on. A cold engine needs that.'); return; }
+  if (!eng.warm && eng.prime < 3) {
+    sfx.sputter(1);
+    const left = 3 - eng.prime;
+    say('Press the primer ' + left + ' more ' + (left === 1 ? 'time' : 'times') + ', then pull.');
+    return;
   }
+  if (!eng.warm && eng.prime > 5) { eng.prime = 3; syncStarter(); }
+  sfx.cord(); jolt();
+  const n = eng.tries;
+  let p = [0, .55, .85, 1][Math.min(n, 3)];
+  if (n >= 5) p = 1;
   eng.tries++;
   if (Math.random() < p) return started();
   sfx.sputter(Math.min(1 + eng.tries, 5)); enginePuff(Math.min(1 + eng.tries, 4), false); puffSmoke(2, false);
-  if (!eng.warm && !eng.choke) say('Splutter. A cold engine wants the choke on.');
-  else if (!eng.warm && eng.prime < 3) say('It coughed. A little more primer would help.');
-  else say(['Putt… putt… nothing.', 'Come on, you old thing!', 'It coughed! Once more.', 'Nearly had it. Again!', 'Do not give up on me now.'][Math.min(eng.tries - 1, 4)]);
+  say(['Putt… putt… nothing.', 'It coughed. Pull again.', 'Nearly had it.', 'One more yank.', 'She has to catch this time.'][Math.min(eng.tries - 1, 4)]);
 }
 function started() {
   eng.running = true; eng.chokeT = 0; sfx.catchOn(eng.choke); enginePuff(8, false); puffSmoke(10, false); buzz(120);
@@ -1239,63 +1265,114 @@ $('chokeBtn').addEventListener('click', () => {
 });
 $('primeBtn').addEventListener('click', () => { if (eng.running) return; eng.prime++; sfx.squish(); syncStarter(); if (eng.prime === 6) say('Careful. That is a lot of primer.'); });
 
-// pull cord: drag the handle to the right, quickly
+// pull cord: the rope runs from the recoil cup to the finger
 (() => {
-  const h = $('handle'), track = $('cord'), rope = $('rope');
-  let d = null;
-  const ropePath = $('ropePath');
-  const bendRope = () => {
+  const h = $('handle'), track = $('cord'), hint = $('pullhint'), ropePath = $('ropePath');
+  const CUP = { x: 118, y: 470 };
+  const HIT = 76;
+  let drag = null, snapToken = 0;
+  function metrics() {
     const svg = $('machine');
-    if (!svg || !ropePath) return;
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return;
-    const hb = h.getBoundingClientRect();
-    const pt = svg.createSVGPoint();
-    pt.x = hb.left + hb.width / 2; pt.y = hb.top + hb.height / 2;
-    const p = pt.matrixTransform(ctm.inverse());
-    const ax = 118, ay = 470;
-    const max = Math.max(1, track.clientWidth * .45);
-    const pull = clamp(pullX / max, 0, 1);
-    const mx = (ax + p.x) / 2, my = (ay + p.y) / 2 + 10 + pull * 26;
-    ropePath.setAttribute('d', `M ${ax} ${ay} Q ${mx} ${my} ${p.x} ${p.y}`);
-    const thin = Math.max(1.5, 5.4 - pull * 3.1);
-    const jitter = pull > .5 ? Math.sin(performance.now() / 26) * (1.2 + pull * 2.4) : 0;
-    ropePath.setAttribute('stroke-width', String(thin));
-    ropePath.setAttribute('d', `M ${ax} ${ay} Q ${mx} ${my + jitter} ${p.x} ${p.y}`);
-  };
-  let pullX = 0;
-  const set = x => { pullX = x; h.style.transform = `translateX(${x}px)`; bendRope(); };
-  const snap = from => {
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const w = vb.width || 390, ht = vb.height || 700;
+    const scale = Math.min(rect.width / w, rect.height / ht) || 1;
+    return {
+      scale,
+      ox: rect.left + (rect.width - w * scale) / 2,
+      oy: rect.top + (rect.height - ht * scale) / 2
+    };
+  }
+  function svgToClient(x, y) {
+    const m = metrics();
+    return { x: m.ox + x * m.scale, y: m.oy + y * m.scale };
+  }
+  function clientToSvg(x, y) {
+    const m = metrics();
+    return { x: (x - m.ox) / m.scale, y: (y - m.oy) / m.scale };
+  }
+  function restClient() { return svgToClient(CUP.x + 36, CUP.y + 52); }
+  function drawRope(clientX, clientY) {
+    if (!ropePath) return;
+    const p = clientToSvg(clientX, clientY);
+    const dist = Math.hypot(p.x - CUP.x, p.y - CUP.y);
+    const pullAmt = clamp((dist - 30) / 160, 0, 1);
+    const sag = (1 - pullAmt) * 36;
+    const jitter = pullAmt > .62 ? Math.sin(performance.now() / 28) * pullAmt * 5 : 0;
+    const mx = (CUP.x + p.x) / 2;
+    const my = (CUP.y + p.y) / 2 + sag + jitter;
+    ropePath.setAttribute('d', `M ${CUP.x} ${CUP.y} Q ${mx} ${my} ${p.x} ${p.y}`);
+    ropePath.setAttribute('stroke-width', String(Math.max(3.2, 8.2 - pullAmt * 4.4)));
+  }
+  function moveHandle(clientX, clientY) {
+    const cord = track.getBoundingClientRect();
+    if (cord.width < 8) return;
+    let left = clientX - cord.left - HIT / 2;
+    let top = clientY - cord.top - HIT / 2;
+    left = clamp(left, 2, cord.width - HIT - 2);
+    top = clamp(top, 2, cord.height - HIT - 2);
+    h.style.left = left + 'px';
+    h.style.top = top + 'px';
+    h.style.transform = 'none';
+    hint.style.left = left + 'px';
+    hint.style.top = top + 'px';
+    drawRope(cord.left + left + HIT / 2, cord.top + top + HIT / 2);
+  }
+  function placeRest() {
+    if ($('starter').hidden) return;
+    const p = restClient();
+    moveHandle(p.x, p.y);
+  }
+  layoutPull = placeRest;
+  function snap() {
+    const token = ++snapToken;
+    const from = h.getBoundingClientRect();
+    const fx = from.left + from.width / 2, fy = from.top + from.height / 2;
     const t0 = performance.now();
     const step = now => {
-      const u = Math.min(1, (now - t0) / 240);
+      if (token !== snapToken) return;
+      const u = Math.min(1, (now - t0) / 280);
       const e = 1 - Math.pow(1 - u, 3);
-      const over = Math.sin(u * Math.PI) * 10 * (1 - u);
-      set(from * (1 - e) - over);
-      if (u < 1) requestAnimationFrame(step); else set(0);
+      const goal = restClient();
+      const over = Math.sin(u * Math.PI) * 16 * (1 - u);
+      moveHandle(fx + (goal.x - fx) * e, fy + (goal.y - fy) * e - over);
+      if (u < 1) requestAnimationFrame(step);
+      else { $('starter').classList.remove('dragging'); placeRest(); }
     };
     requestAnimationFrame(step);
-  };
+  }
   h.addEventListener('pointerdown', e => {
+    if (e.button != null && e.button !== 0) return;
     audio(); e.preventDefault();
-    d = { x0: e.clientX, max: track.clientWidth - h.offsetWidth - 12, t0: performance.now(), peak: 0, fired: false };
-    h.classList.remove('back'); try { h.setPointerCapture(e.pointerId); } catch (err) {}
+    snapToken++;
+    try { h.setPointerCapture(e.pointerId); } catch (err) {}
+    $('starter').classList.add('dragging');
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, t0: performance.now(), peak: 0, fired: false };
+    moveHandle(e.clientX, e.clientY);
   });
   h.addEventListener('pointermove', e => {
-    if (!d) return;
-    const x = clamp(e.clientX - d.x0, 0, d.max); set(x);
-    if (x < d.max * .1) d.t0 = performance.now();
-    d.peak = Math.max(d.peak, x);
-    if (!d.fired && x >= d.max * .8) { d.fired = true; buzz(18); pull(performance.now() - d.t0 < 550); }
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    moveHandle(e.clientX, e.clientY);
+    const dist = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
+    drag.peak = Math.max(drag.peak, dist);
+    const dt = performance.now() - drag.t0;
+    const long = dist >= 72;
+    const fast = dt <= 1100 || dist >= 110;
+    if (!drag.fired && long && fast && dt < 1700) { drag.fired = true; buzz(18); pull(true); }
   });
-  const up = () => {
-    if (!d) return;
-    if (!d.fired && d.peak > d.max * .25) pull(false);
-    const from = pullX;
-    d = null; if (from > 24) buzz(12); snap(from);
+  const up = e => {
+    if (!drag || (e && e.pointerId != null && e.pointerId !== drag.id)) return;
+    if (!drag.fired && drag.peak > 28) pull(false);
+    drag = null;
+    if (e && e.clientX) buzz(12);
+    snap();
   };
-  requestAnimationFrame(() => set(0));
-  h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  h.addEventListener('pointerup', up);
+  h.addEventListener('pointercancel', up);
+  h.addEventListener('lostpointercapture', up);
+  track.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+  requestAnimationFrame(placeRest);
 })();
 
 /* ---------- repair ---------- */
