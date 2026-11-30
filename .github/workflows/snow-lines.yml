@@ -42,6 +42,20 @@ jobs:
           cp -a deep-bite/. _site/deep-bite/
           rm -f _site/snow/sw.js _site/snow/manifest.json
 
+      - name: Stamp version
+        run: |
+          short="${GITHUB_SHA:0:7}"
+          when=$(TZ=Europe/Oslo date '+%Y-%m-%d %H:%M %Z')
+          version="v${GITHUB_RUN_NUMBER} · ${short} · ${when}"
+          echo "Publishing ${version}"
+          VER="$version" python3 - << 'PY'
+          import json, os
+          from pathlib import Path
+          text = json.dumps({"version": os.environ["VER"]}, ensure_ascii=False) + "\n"
+          for folder in ("_site", "_site/snow", "_site/deep-bite"):
+              Path(folder, "version.json").write_text(text, encoding="utf-8")
+          PY
+
       - name: Upload
         uses: actions/upload-pages-artifact@v3
         with:
