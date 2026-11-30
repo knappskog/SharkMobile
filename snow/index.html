@@ -118,40 +118,70 @@ a.ghost { display: inline-flex; align-items: center; justify-content: center; te
 .stat b { font-family: var(--font-display); font-weight: 700; font-size: 23px; font-variant-numeric: tabular-nums; }
 .say { min-height: 2.8em; font-weight: 700; font-size: 16px; }
 
-/* engine close-up */
+/* engine close-up: a code-drawn blower the player actually pulls */
 .card.wide { width: min(440px, 100%); }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1 1 0; }
 .engine {
-  position: relative; display: grid; gap: 12px; padding: 14px; border-radius: 16px;
-  background: var(--red); box-shadow: inset 0 -6px 0 var(--red-deep), inset 0 3px 0 rgba(255,255,255,.25);
+  position: relative; display: grid; gap: 10px; padding: 12px; border-radius: 18px;
+  background:
+    radial-gradient(circle at 78% 18%, rgba(255,255,255,.28), transparent 28%),
+    linear-gradient(180deg, #ef3a3a 0%, #d8232a 42%, #9c1219 100%);
+  box-shadow: inset 0 -8px 0 #6e0c12, inset 0 2px 0 rgba(255,255,255,.35), 0 10px 18px rgba(29,42,56,.25);
 }
-.engine.shake { animation: shake .35s; }
-.engine.running { animation: idle .12s infinite; }
-@keyframes shake { 20% { transform: translate(-4px, 2px) rotate(-1deg); } 50% { transform: translate(4px, -2px) rotate(1deg); } 80% { transform: translate(-2px, 1px); } }
-@keyframes idle { 50% { transform: translateY(1.5px); } }
-.ctrls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.engine.shake { animation: shake .4s; }
+.engine.running { animation: idle .09s infinite; }
+.engine.running.choke { animation: shake .18s infinite; }
+@keyframes shake { 20% { transform: translate(-5px, 2px) rotate(-1.2deg); } 50% { transform: translate(5px, -2px) rotate(1.2deg); } 80% { transform: translate(-3px, 1px); } }
+@keyframes idle { 50% { transform: translateY(1.2px); } }
+.schematic { width: 100%; height: 118px; display: block; pointer-events: none; }
+.stack {
+  position: absolute; right: 22px; top: 10px; width: 28px; height: 18px; border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(#4a545f, #1b2026); box-shadow: inset 0 -3px 0 #0e1216; pointer-events: none;
+}
+.ctrls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; position: relative; z-index: 1; }
 .sw, .bulb {
   min-height: 74px; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  background: var(--steel); border: 0; color: #fff; box-shadow: 0 4px 0 #11161c;
+  background: linear-gradient(#3a4450, #1b2026); border: 0; color: #fff; box-shadow: 0 4px 0 #0c1014, inset 0 1px 0 rgba(255,255,255,.2);
 }
 .sw .lbl, .bulb .lbl { color: #b9c6d4; }
-.sw b, .bulb b { font: 700 20px var(--font-display); }
-.sw.on { background: var(--mustard); color: var(--ink); box-shadow: 0 1px 0 #11161c; transform: translateY(3px); }
+.sw b, .bulb b { font: 700 18px var(--font-display); }
+#chokeBtn { border-radius: 8px 8px 16px 16px; }
+#chokeBtn b { display: inline-block; transition: transform .16s; }
+.engine.choke #chokeBtn b { transform: rotate(-32deg); }
+.sw.on { background: linear-gradient(#ffe08a, #f2b632); color: var(--ink); box-shadow: 0 1px 0 #0c1014, inset 0 1px 0 #fff; transform: translateY(3px); }
 .sw.on .lbl { color: var(--ink); }
-.bulb { border-radius: 40px; background: #46515e; }
-.bulb:active { transform: scale(.9); }
-.cord { position: relative; height: 62px; border-radius: 12px; background: var(--red-deep); touch-action: none; overflow: hidden; }
-.rope { position: absolute; left: 0; top: 50%; height: 5px; margin-top: -2.5px; width: 20px; background: #f1e4c6; border-radius: 3px; }
-.handle {
-  position: absolute; left: 6px; top: 6px; width: 92px; height: 50px; border-radius: 10px; cursor: grab; touch-action: none;
-  display: flex; align-items: center; justify-content: center; background: var(--steel); color: #fff;
-  font: 700 17px var(--font-display); letter-spacing: .06em; box-shadow: 0 3px 0 #11161c;
+.bulb {
+  border-radius: 40px; background: radial-gradient(circle at 35% 30%, #8d9aaa, #46515e 55%, #2a313a);
+  box-shadow: 0 4px 0 #0c1014, inset 0 -8px 10px rgba(0,0,0,.35), inset 0 6px 8px rgba(255,255,255,.35);
 }
-.handle.back { transition: transform .25s ease-out; }
-.cordhint { position: absolute; right: 14px; top: 0; bottom: 0; display: flex; align-items: center; color: rgba(255,255,255,.6); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
-.puff { position: absolute; right: 18px; top: -6px; width: 26px; height: 26px; border-radius: 50%; background: #fff; opacity: .85; pointer-events: none; animation: puff 1.4s ease-out forwards; }
-.puff.dark { background: #333a42; }
-@keyframes puff { to { transform: translate(var(--dx, 20px), -110px) scale(3.2); opacity: 0; } }
+.bulb:active, .engine.primed .bulb { transform: scale(.92) translateY(2px); }
+.engine.primed .bulb { background: radial-gradient(circle at 35% 30%, #ffe7a3, #f2b632 60%, #c98f14); }
+.cord {
+  position: relative; height: 68px; border-radius: 14px; touch-action: none; overflow: hidden;
+  background: linear-gradient(#7a1016, #4c090d); box-shadow: inset 0 8px 12px rgba(0,0,0,.35);
+}
+.rope {
+  position: absolute; left: 8px; top: 50%; height: 4px; margin-top: -2px; width: 24px; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #f3e2b8 0 4px, #b8894a 4px 6px);
+  box-shadow: 0 1px 0 rgba(255,255,255,.45); transform-origin: left center;
+}
+.cord.taut .rope { height: 6px; margin-top: -3px; filter: drop-shadow(0 0 1px #fff); }
+.handle {
+  position: absolute; left: 8px; top: 10px; width: 86px; height: 48px; border-radius: 10px; cursor: grab; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(#4b5662, #1b2026); color: #fff;
+  font: 700 15px var(--font-display); letter-spacing: .08em;
+  box-shadow: 0 4px 0 #0c1014, inset 0 1px 0 rgba(255,255,255,.25);
+}
+.handle::before, .handle::after {
+  content: ""; position: absolute; top: 8px; bottom: 8px; width: 7px; border-radius: 4px; background: #d7dee6;
+}
+.handle::before { left: 8px; } .handle::after { right: 8px; }
+.handle.back { transition: transform .32s cubic-bezier(.15, 1.45, .35, 1); }
+.cordhint { position: absolute; right: 14px; top: 0; bottom: 0; display: flex; align-items: center; color: rgba(255,255,255,.72); font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+.puff { position: absolute; right: 26px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; opacity: .9; pointer-events: none; animation: puff 1.3s ease-out forwards; filter: blur(.2px); }
+.puff.dark { background: #2a3038; }
+@keyframes puff { to { transform: translate(var(--dx, 16px), -96px) scale(3.4); opacity: 0; } }
 ol.steps { margin: 0; padding-left: 24px; display: grid; gap: 5px; font-size: 15px; line-height: 1.3; }
 ol.steps li.done { color: var(--pine); font-weight: 800; }
 ol.steps li.done::after { content: " \2713"; }
@@ -245,6 +275,22 @@ ol.steps li.done::after { content: " \2713"; }
       <h2 id="startTitle">Start the engine</h2>
       <p class="say" id="startMsg"></p>
       <div class="engine" id="engine">
+        <svg class="schematic" viewBox="0 0 340 118" aria-hidden="true">
+          <rect x="6" y="28" width="210" height="78" rx="16" fill="#9c1219"/>
+          <rect x="14" y="36" width="150" height="62" rx="10" fill="#1c232b"/>
+          <circle cx="70" cy="67" r="24" fill="#2c343d"/>
+          <circle cx="70" cy="67" r="14" fill="#d5dee8"/>
+          <circle cx="70" cy="67" r="5" fill="#14191e"/>
+          <path d="M70 53 v-16" stroke="#e7edf3" stroke-width="4" stroke-linecap="round"/>
+          <rect x="156" y="8" width="26" height="34" rx="6" fill="#3c4651"/>
+          <ellipse cx="169" cy="10" rx="16" ry="6" fill="#22282f"/>
+          <rect x="188" y="34" width="140" height="64" rx="12" fill="#b1121a"/>
+          <g stroke="#d7e0ea" stroke-width="3" fill="none">
+            <path d="M210 46 h90 M210 62 h90 M210 78 h90"/>
+          </g>
+          <rect x="214" y="48" width="18" height="36" rx="4" fill="#f2b632"/>
+        </svg>
+        <i class="stack"></i>
         <div class="ctrls">
           <button class="sw" id="ignBtn"><span class="lbl">Ignition</span><b>OFF</b></button>
           <button class="sw" id="chokeBtn"><span class="lbl">Choke</span><b>OFF</b></button>
@@ -444,8 +490,18 @@ function buildLevel() {
       bx.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + k * .3, q = rr * (i % 2 ? .62 : 1); bx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } bx.closePath(); bx.fill();
     }
   };
-  if (kind === 0) { fir(W - 6, 8, 20); fir(4, H * .42, 15); fir(W - 2, H * .7, 17); }
-  else for (let i = 0, n = 0; i < 200 && n < 7; i++) { const x = rand(0, W), y = rand(0, H), r = rand(13, 20); if (!inRects(x, y, -r * .8)) { fir(x, y, r); n++; } }
+  const house = (x, y, w, h, roof) => {
+    bx.fillStyle = 'rgba(29,42,56,.18)'; bx.fillRect(x + 4, y + 6, w, h);
+    bx.fillStyle = '#d7e2ee'; bx.fillRect(x, y, w, h);
+    bx.fillStyle = roof; bx.beginPath(); bx.moveTo(x - 6, y); bx.lineTo(x + w / 2, y - h * .55); bx.lineTo(x + w + 6, y); bx.fill();
+    bx.fillStyle = '#8fb4d4'; bx.fillRect(x + w * .18, y + h * .28, w * .22, h * .28); bx.fillRect(x + w * .58, y + h * .28, w * .22, h * .28);
+    bx.fillStyle = '#f6faff'; bx.fillRect(x + w * .62, y - h * .15, w * .12, h * .22);
+  };
+  if (kind === 0) { fir(W - 6, 8, 20); fir(4, H * .42, 15); fir(W - 2, H * .7, 17); house(8, 18, 46, 28, '#9c1219'); house(W - 70, H - 46, 52, 30, '#1f6a52'); }
+  else {
+    for (let i = 0, n = 0; i < 200 && n < 7; i++) { const x = rand(0, W), y = rand(0, H), r = rand(13, 20); if (!inRects(x, y, -r * .8)) { fir(x, y, r); n++; } }
+    house(10, 14, 42, 26, '#9c1219'); house(W - 64, 16, 40, 24, '#1f6a52');
+  }
 
   // grid: 1 = snow to clear, 2 = not counted (bank, under rocks), 0 = cleared
   gw = Math.ceil(W / CS); gh = Math.ceil(H / CS); grid = new Uint8Array(gw * gh);
@@ -804,51 +860,65 @@ function drawRock(o) {
   ctx.fillStyle = '#8693a0'; ctx.save(); ctx.translate(-1.5, -1.5); path(.62); ctx.fill(); ctx.restore();
   ctx.fillStyle = '#f6faff'; ctx.beginPath(); ctx.ellipse(o.x - o.r * .25, o.y - o.r * .4, o.r * .5, o.r * .28, -.3, 0, TAU); ctx.fill();
 }
+function lady(lx, lean, stride, tired) {
+  const boot = stride * (tired ? .5 : 1);
+  ctx.fillStyle = '#1b2026';
+  ctx.beginPath(); ctx.ellipse(lx - 1 + boot, -6, 4.2, 2.6, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(lx - 1 - boot, 6, 4.2, 2.6, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(lx, 0); ctx.rotate(lean);
+  ctx.fillStyle = '#176e74'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 14, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.ellipse(1.2, 0, 5.2, 8, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#d9dee4';
+  circ(-4, -6, 2.4, '#d9dee4'); circ(-4, 6, 2.4, '#d9dee4'); circ(-6.5, 0, 3, '#d9dee4');
+  circ(1, 0, 7.2, '#7b3fa0');
+  ctx.strokeStyle = '#f6e27a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(1, 0, 5.2, 0, TAU); ctx.stroke();
+  circ(1, 0, 2.5, '#fff'); circ(1, -5.2, 1.6, '#fff');
+  ctx.restore();
+}
 function drawBlower() {
   ctx.save(); ctx.translate(b.x, b.y);
-  if (eng.running) ctx.translate(Math.sin(t * 70) * .35, Math.cos(t * 63) * .35);
+  if (eng.running) ctx.translate(Math.sin(t * (b.loaded ? 90 : 64)) * .45, Math.cos(t * 58) * .45);
   ctx.rotate(b.a);
-  ctx.fillStyle = 'rgba(29,42,56,.28)'; ctx.beginPath(); ctx.ellipse(-6, 4, 36, 22, 0, 0, TAU); ctx.fill();
-  const resting = !!rest, lx = resting ? -44 : -33;
-
-  // lady: boots, coat, arms, hat
-  const sw = b.moving ? Math.sin(b.walk) * 4 : 0;
-  if (!resting && !foot) { ctx.fillStyle = '#2b333d'; ctx.beginPath(); ctx.ellipse(lx - 2 + sw, -5, 4.5, 3, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(lx - 2 - sw, 5, 4.5, 3, 0, 0, TAU); ctx.fill(); }
-  // handlebars
-  ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(-24, -13); ctx.moveTo(-6, 11); ctx.lineTo(-24, 13); ctx.moveTo(-22, -13); ctx.lineTo(-22, 13); ctx.stroke();
-  // wheels
-  ctx.fillStyle = '#1b2026'; rr(-9, -20, 14, 6, 2); ctx.fill(); rr(-9, 14, 14, 6, 2); ctx.fill();
-  // body
-  ctx.fillStyle = '#d8232a'; rr(-9, -13, 22, 26, 4); ctx.fill();
-  // auger housing
-  ctx.fillStyle = '#9c1219'; rr(9, -24, 16, 48, 4); ctx.fill();
-  ctx.fillStyle = '#d8232a'; rr(9, -24, 9, 48, 4); ctx.fill();
-  ctx.fillStyle = '#1b2026'; ctx.fillRect(18, -21, 6, 42);
-  ctx.strokeStyle = '#c9d3dd'; ctx.lineWidth = 1.6;
-  ctx.save(); ctx.beginPath(); ctx.rect(18, -21, 6, 42); ctx.clip();
-  for (let k = -4; k < 6; k++) { const y = k * 9 + (b.spin * 3 % 9); ctx.beginPath(); ctx.moveTo(18, y - 3); ctx.lineTo(24, y + 3); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(29,42,56,.28)'; ctx.beginPath(); ctx.ellipse(-4, 5, 40, 24, 0, 0, TAU); ctx.fill();
+  const resting = !!rest, tired = energy < 25 && !resting, lx = resting ? -46 : -34, lean = resting ? .35 : tired ? .18 : 0;
+  const stride = b.moving ? Math.sin(b.walk) * 4.2 : 0;
+  if (!foot) lady(lx, lean, stride, tired);
+  ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(-26, -14); ctx.moveTo(-8, 12); ctx.lineTo(-26, 14); ctx.moveTo(-24, -14); ctx.lineTo(-24, 14); ctx.stroke();
+  ctx.fillStyle = '#14181d'; rr(-10, -22, 16, 7, 2); ctx.fill(); rr(-10, 15, 16, 7, 2); ctx.fill();
+  ctx.fillStyle = '#6b7783'; rr(-8, -21, 5, 5, 1); ctx.fill(); rr(-8, 16, 5, 5, 1); ctx.fill();
+  const grd = ctx.createLinearGradient(-10, -16, 16, 16);
+  grd.addColorStop(0, '#ff4a4a'); grd.addColorStop(1, '#9c1219');
+  ctx.fillStyle = grd; rr(-10, -15, 26, 30, 5); ctx.fill();
+  ctx.fillStyle = '#1b2026'; rr(-8, -10, 14, 20, 3); ctx.fill();
+  circ(-1, 2, 5, '#d5dee8'); circ(-1, 2, 1.8, '#14181d');
+  circ(-2, -6, 2.1, '#f2b632');
+  ctx.fillStyle = '#7d1016'; rr(8, -26, 18, 52, 5); ctx.fill();
+  ctx.fillStyle = '#d8232a'; rr(8, -26, 8, 52, 4); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.rect(16, -22, 10, 44); ctx.clip();
+  ctx.strokeStyle = '#e7eef6'; ctx.lineWidth = 2;
+  for (let k = -5; k < 7; k++) {
+    const y = k * 8 + (b.spin * 4 % 8);
+    ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(26, y + 5); ctx.stroke();
+  }
   ctx.restore();
-  // engine block, recoil starter, fuel cap
-  ctx.fillStyle = '#1b2026'; rr(-7, -9, 13, 18, 3); ctx.fill();
-  circ(-1, 2, 4.2, '#c9d3dd'); circ(-1, 2, 1.6, '#1b2026'); circ(-2, -5.5, 2, '#f2b632');
-  ctx.fillStyle = '#6b7783'; ctx.fillRect(-5, -13, 5, 3);
-  // chute
-  ctx.save(); ctx.translate(8, 0); ctx.rotate(b.chute); ctx.fillStyle = '#9c1219'; rr(-3, -4.5, 17, 9, 3); ctx.fill(); ctx.restore();
-  circ(8, 0, 5.6, '#d8232a'); circ(8, 0, 2.6, '#1b2026');
-
+  ctx.save(); ctx.translate(10, 0); ctx.rotate(b.chute);
+  ctx.fillStyle = '#9c1219'; rr(-2, -5, 20, 10, 4); ctx.fill();
+  ctx.fillStyle = '#f6faff'; ctx.beginPath(); ctx.arc(16, 0, 3.2, 0, TAU); ctx.fill();
+  ctx.restore();
+  if (b.loaded && eng.running) {
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 5; i++) {
+      const a = b.chute + Math.sin(t * 9 + i) * .2;
+      circ(12 + Math.cos(a) * (10 + i * 3), Math.sin(a) * (8 + i * 2), 1.4 + (i % 2), '#fff');
+    }
+  }
   if (foot) { ctx.restore(); return; }
-  // coat and arms
-  const hx = resting ? lx + 6 : -23;
-  ctx.strokeStyle = '#1f8a8f'; ctx.lineWidth = 5.5;
-  ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(resting ? lx + 9 : hx, resting ? -5 : -13); ctx.moveTo(lx, 10); ctx.lineTo(resting ? lx + 9 : hx, resting ? 5 : 13); ctx.stroke();
-  ctx.fillStyle = '#1f8a8f'; ctx.beginPath(); ctx.ellipse(lx, 0, 8.5, 13, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.ellipse(lx + 1, 0, 5.5, 8.5, 0, 0, TAU); ctx.fill();   // scarf
-  if (resting) { circ(lx + 10, -5, 2.6, '#f2b632'); circ(lx + 10, 5, 2.6, '#f2b632'); circ(lx + 12, 0, 3.6, '#d8232a'); circ(lx + 12, 0, 2.3, '#4a2c17'); }
-  else { circ(hx, -13, 2.8, '#f2b632'); circ(hx, 13, 2.8, '#f2b632'); }
-  circ(lx - 3, -6, 2.6, '#d9dee4'); circ(lx - 3, 6, 2.6, '#d9dee4'); circ(lx - 6, 0, 3, '#d9dee4');            // grey curls
-  circ(lx + .5, 0, 7, '#7b3fa0'); ctx.strokeStyle = '#9a5cc0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(lx + .5, 0, 5.4, 0, TAU); ctx.stroke();
-  circ(lx + .5, 0, 2.8, '#ffffff');
+  const hx = resting ? lx + 8 : -24, hy = resting ? 0 : 14;
+  ctx.strokeStyle = '#176e74'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(lx + 2, -8); ctx.lineTo(hx, resting ? -4 : -hy); ctx.moveTo(lx + 2, 8); ctx.lineTo(hx, resting ? 4 : hy); ctx.stroke();
+  circ(hx, resting ? -4 : -hy, 2.7, '#f2b632'); circ(hx, resting ? 4 : hy, 2.7, '#f2b632');
+  if (resting) { circ(lx + 14, 0, 3.4, '#d8232a'); circ(lx + 14, 0, 2, '#4a2c17'); }
   ctx.restore();
 }
 function drawCan(x, y) {
@@ -859,21 +929,18 @@ function drawCan(x, y) {
 }
 function drawWalker() {
   ctx.save(); ctx.translate(foot.x, foot.y); ctx.rotate(foot.a);
-  ctx.fillStyle = 'rgba(29,42,56,.25)'; ctx.beginPath(); ctx.ellipse(-1, 3, 11, 13, 0, 0, TAU); ctx.fill();
-  const sw = foot.moving ? Math.sin(foot.walk) * 4 : 0;
-  ctx.fillStyle = '#2b333d'; ctx.beginPath(); ctx.ellipse(-2 + sw, -5, 4.5, 3, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-2 - sw, 5, 4.5, 3, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#1f8a8f'; ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 13, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.ellipse(1, 0, 5.5, 8.5, 0, 0, TAU); ctx.fill();
-  circ(4, -12, 2.8, '#f2b632'); circ(4, 12, 2.8, '#f2b632');
-  circ(-3, -6, 2.6, '#d9dee4'); circ(-3, 6, 2.6, '#d9dee4'); circ(-6, 0, 3, '#d9dee4');
-  circ(.5, 0, 7, '#7b3fa0'); circ(.5, 0, 2.8, '#ffffff');
+  ctx.fillStyle = 'rgba(29,42,56,.25)'; ctx.beginPath(); ctx.ellipse(-1, 3, 12, 14, 0, 0, TAU); ctx.fill();
+  lady(0, foot.moving ? Math.sin(foot.walk) * .08 : .05, foot.moving ? Math.sin(foot.walk) * 4 : 0, false);
+  circ(6, -12, 2.6, '#f2b632'); circ(6, 12, 2.6, '#f2b632');
   ctx.restore();
   if (foot.carry) drawCan(foot.x + Math.cos(foot.a + 1.2) * 16, foot.y + Math.sin(foot.a + 1.2) * 16);
 }
 function render() {
   const cw = cvs.width, ch = cvs.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#e6eff8'; ctx.fillRect(0, 0, cw, ch);
+  const sky = ctx.createLinearGradient(0, 0, 0, ch);
+  sky.addColorStop(0, '#f6c98a'); sky.addColorStop(.28, '#f4e2c4'); sky.addColorStop(.62, '#d5e4f2'); sky.addColorStop(1, '#b7cbe0');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, cw, ch);
   if (!groundC) return;
   const k = dpr * S, sx = shake ? rand(-1, 1) * shake * 3 : 0, sy = shake ? rand(-1, 1) * shake * 3 : 0;
   ctx.setTransform(k, 0, 0, k, offX * dpr + sx * k, offY * dpr + sy * k);
@@ -905,26 +972,36 @@ function render() {
     ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a);
     ctx.fillStyle = 'rgba(29,42,56,.25)'; ctx.beginPath(); ctx.ellipse(-1, 2.5, m.type === 'sled' ? 10 : 7, 6, 0, 0, TAU); ctx.fill();
     if (m.type === 'child') {
-      const sw = m.wait > 0 ? 0 : Math.sin(m.walk * .7) * 2.5;
-      ctx.fillStyle = '#2b333d'; ctx.beginPath(); ctx.ellipse(sw, -2.6, 2.6, 1.7, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-sw, 2.6, 2.6, 1.7, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 7, 0, 0, TAU); ctx.fill();
-      circ(-1, -7, 1.8, '#3a86ff'); circ(-1, 7, 1.8, '#3a86ff'); circ(.5, 0, 4.2, '#3a86ff'); circ(.5, 0, 1.7, '#ffd23f');
+      const sw = m.wait > 0 ? 0 : Math.sin(m.walk * .8) * 3;
+      ctx.fillStyle = '#1b2026'; ctx.beginPath(); ctx.ellipse(sw, -3, 2.8, 1.8, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-sw, 3, 2.8, 1.8, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.ellipse(0, 0, 5, 7.4, 0, 0, TAU); ctx.fill();
+      circ(-1.2, -7.2, 2.2, '#3a86ff'); circ(-1.2, 7.2, 2.2, '#3a86ff');
+      circ(.6, 0, 4.6, '#ffd23f'); circ(2.2, -1.1, .7, '#1d2a38'); circ(.6, -3.4, 1.5, '#fff');
+      ctx.strokeStyle = '#3a86ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-1, -4); ctx.lineTo(-4, -7); ctx.moveTo(-1, 4); ctx.lineTo(-4, 7); ctx.stroke();
     } else if (m.type === 'sled') {
-      ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-9, -5); ctx.lineTo(9, -5); ctx.moveTo(-9, 5); ctx.lineTo(9, 5); ctx.stroke();
-      ctx.fillStyle = '#b5762f'; rr(-8, -4, 15, 8, 2); ctx.fill(); ctx.strokeStyle = '#8a5520'; ctx.lineWidth = .8; for (const y of [-1.4, 1.4]) { ctx.beginPath(); ctx.moveTo(-7, y); ctx.lineTo(6, y); ctx.stroke(); }
-      ctx.fillStyle = m.suit; ctx.beginPath(); ctx.ellipse(-1, 0, 4.2, 5.4, 0, 0, TAU); ctx.fill();
-      circ(3.5, -3, 1.6, '#2b333d'); circ(3.5, 3, 1.6, '#2b333d'); circ(-1, 0, 3.8, '#ffd23f'); circ(-1, 0, 1.5, '#ffffff');
+      ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-10, -6); ctx.quadraticCurveTo(0, -8, 10, -6); ctx.moveTo(-10, 6); ctx.quadraticCurveTo(0, 8, 10, 6); ctx.stroke();
+      ctx.fillStyle = '#c4843a'; rr(-8, -4.2, 16, 8.4, 2); ctx.fill();
+      ctx.fillStyle = m.suit; ctx.beginPath(); ctx.ellipse(-1, 0, 4.4, 5.6, 0, 0, TAU); ctx.fill();
+      circ(4, -3.2, 1.7, '#1b2026'); circ(4, 3.2, 1.7, '#1b2026');
+      circ(-1, 0, 4, '#ffd23f'); circ(.4, -1, .6, '#1d2a38'); circ(-1, -3.2, 1.4, '#fff');
     } else {
-      const wolf = m.type === 'wolf', fur = wolf ? (m.hit ? '#eac3b6' : '#8b949e') : '#a8672e', dark = wolf ? '#4d555e' : '#5c3716';
-      if (wolf) ctx.scale(1.5, 1.5);
-      const wag = wolf ? Math.sin(t * 5) : Math.sin(t * 22) * 2.5, leg = Math.sin(m.walk * .8) * 2;
-      ctx.strokeStyle = dark; ctx.lineWidth = wolf ? 2.6 : 1.8; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-11, wag); ctx.stroke(); ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(4 + leg, -3); ctx.lineTo(5 + leg, -5.5); ctx.moveTo(4 - leg, 3); ctx.lineTo(5 - leg, 5.5); ctx.moveTo(-4 - leg, -3); ctx.lineTo(-5 - leg, -5.5); ctx.moveTo(-4 + leg, 3); ctx.lineTo(-5 + leg, 5.5); ctx.stroke();
-      ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 3.8, 0, 0, TAU); ctx.fill();
-      circ(7.5, 0, 3.6, fur);
-      if (wolf) { ctx.fillStyle = dark; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(5, k * 2); ctx.lineTo(4.5, k * 5.6); ctx.lineTo(7.8, k * 3.2); ctx.fill(); } circ(9.2, -1.5, .7, '#ffd23f'); circ(9.2, 1.5, .7, '#ffd23f'); circ(11.2, 0, 1.3, '#1d2a38'); }
-      else { circ(6.5, -3.4, 1.9, dark); circ(6.5, 3.4, 1.9, dark); circ(10.8, 0, 1.2, '#1d2a38'); }
+      const wolf = m.type === 'wolf', fur = wolf ? (m.hit ? '#e7c2b4' : '#9aa3ad') : '#c47a3a', dark = wolf ? '#3e4650' : '#5c3716';
+      if (wolf) ctx.scale(1.55, 1.55);
+      const wag = Math.sin(t * (wolf ? 6 : 18)) * (wolf ? 1.2 : 2.6), leg = Math.sin(m.walk * .9) * 2.2;
+      ctx.strokeStyle = dark; ctx.lineWidth = wolf ? 2.8 : 1.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-12, wag * 3, -14, wag); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(3 + leg, -3); ctx.lineTo(5 + leg, -6); ctx.moveTo(3 - leg, 3); ctx.lineTo(5 - leg, 6); ctx.moveTo(-4 - leg, -3); ctx.lineTo(-6 - leg, -6); ctx.moveTo(-4 + leg, 3); ctx.lineTo(-6 + leg, 6); ctx.stroke();
+      ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.2, 0, 0, TAU); ctx.fill();
+      circ(8, 0, 3.8, fur);
+      if (wolf) {
+        ctx.fillStyle = dark;
+        ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(5, -7); ctx.lineTo(9, -2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(5, 7); ctx.lineTo(9, 2); ctx.fill();
+        circ(10.2, -1.4, .8, m.charging ? '#ff5a3c' : '#ffd23f'); circ(10.2, 1.4, .8, m.charging ? '#ff5a3c' : '#ffd23f'); circ(12.2, 0, 1.5, '#1d2a38');
+      } else {
+        circ(6.2, -3.6, 2.2, dark); circ(6.2, 3.6, 2.2, dark);
+        circ(11, 0, 1.3, '#1d2a38'); circ(9.4, 1.5, .7, '#e26a6a');
+      }
     }
     ctx.restore();
   }
@@ -948,8 +1025,14 @@ function render() {
   }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x * cvs.width / dpr, f.y * cvs.height / dpr, f.r, 0, TAU); ctx.fill(); }
+  const vw = cvs.width / dpr, vh = cvs.height / dpr;
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  for (let i = 0; i < flakes.length; i++) {
+    const f = flakes[i], far = i % 3 === 0, drift = far ? .35 : 1;
+    ctx.globalAlpha = far ? .45 : .9;
+    ctx.beginPath(); ctx.arc((f.x * drift + t * .01) % 1 * vw, (f.y + (far ? .15 : 0)) % 1 * vh, far ? f.r * .6 : f.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 /* ---------- HUD and screens ---------- */
@@ -987,6 +1070,8 @@ function syncStarter() {
   $('chokeBtn').classList.toggle('on', eng.choke); $('chokeBtn').lastElementChild.textContent = eng.choke ? 'ON' : 'OFF';
   $('primeBtn').lastElementChild.textContent = eng.prime;
   $('engine').classList.toggle('running', eng.running);
+  $('engine').classList.toggle('choke', eng.choke);
+  $('engine').classList.toggle('primed', eng.prime > 0);
   const steps = eng.warm
     ? [['Ignition on', eng.ign], ['Engine is warm: leave the choke off', !eng.choke], ['Pull the cord, fast', eng.running]]
     : [['Ignition on', eng.ign], ['Choke on', eng.choke || eng.running], ['Press the primer 3 times', eng.prime >= 3 || eng.running], ['Pull the cord, fast. Expect a few tries.', eng.running], ['When it runs, choke off', eng.running && !eng.choke]];
@@ -1053,7 +1138,13 @@ $('primeBtn').addEventListener('click', () => { if (eng.running) return; eng.pri
 (() => {
   const h = $('handle'), track = $('cord'), rope = $('rope');
   let d = null;
-  const set = x => { h.style.transform = `translateX(${x}px)`; rope.style.width = (x + 20) + 'px'; };
+  const set = x => {
+    const pull = d && d.max ? x / d.max : 0;
+    h.style.transform = `translateX(${x}px)`;
+    rope.style.width = (x + 26) + 'px';
+    rope.style.transform = `rotate(${-pull * 3}deg)`;
+    track.classList.toggle('taut', pull > .45);
+  };
   h.addEventListener('pointerdown', e => {
     audio(); e.preventDefault();
     d = { x0: e.clientX, max: track.clientWidth - h.offsetWidth - 12, t0: performance.now(), peak: 0, fired: false };

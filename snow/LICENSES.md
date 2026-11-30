@@ -1,4 +1,8 @@
-# Snow Lines sound licenses
+# Snow Lines credits
+
+The pull-start illustration, the driveway, the old lady, the blower, the children, the dog, the wolf, the houses and the trees are original drawings made in canvas and SVG for this game. No third-party images are used.
+
+# Sound licenses
 
 The blower, the wolf, the small interface effects, and the jazz are original and were made for this game. The jazz is a new swing arrangement (piano, walking bass, brushes, a little muted brass). It is only in the spirit of 1990s transport-game jazz. It is not a Transport Tycoon melody, bass line, or recording.
 
