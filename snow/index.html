@@ -1,9 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <title>Snow Lines</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#dfeaf5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Snow Lines">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
@@ -26,10 +35,12 @@
   color-scheme: light;
 }
 [hidden] { display: none !important; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 body {
+  position: fixed; inset: 0; width: 100%;
   background: var(--ice); color: var(--ink);
   font-family: var(--font-body); font-size: 16px; font-weight: 500;
+  touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
 button { font-family: inherit; touch-action: manipulation; color: var(--ink); }
@@ -64,7 +75,9 @@ button:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
 .hudbtn:disabled { opacity: .45; }
 
 .overlay {
-  position: fixed; inset: 0; z-index: 3; display: flex; overflow-y: auto;
+  position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; justify-content: safe center;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding-top: calc(14px + env(safe-area-inset-top, 0px));
   padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -72,7 +85,7 @@ button:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
   background: rgba(143, 166, 189, .55);
 }
 .card {
-  margin: auto; width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px;
+  margin: 0 auto; flex: 0 0 auto; width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px;
   padding: 20px; border-radius: 18px; background: var(--snow);
   box-shadow: 0 6px 0 var(--frost), 0 18px 40px rgba(29, 42, 56, .3);
 }
@@ -161,17 +174,25 @@ ol.steps li.done::after { content: " \2713"; }
 .pinbar i { width: 0; background: var(--red); }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .card { padding: 14px 16px; gap: 9px; }
-  .card.wide { width: min(720px, 100%); flex-direction: row; align-items: center; gap: 18px; }
+  .overlay { padding-top: 8px; padding-bottom: 8px; }
+  .card { padding: 10px 14px; gap: 6px; }
+  .card.wide { width: min(720px, 100%); flex-direction: row; align-items: center; gap: 14px; }
   .card.wide ol.steps { flex: 0 0 38%; }
-  h1 { font-size: 38px; }
-  ul.rules { font-size: 14px; gap: 4px; }
-  .sw, .bulb { min-height: 60px; }
-  .bench { height: 150px; }
-  .bolt, .wrench { top: 74px; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 24px; }
+  ul.rules { grid-template-columns: 1fr 1fr; font-size: 13px; gap: 4px 12px; }
+  .go, .ghost { min-height: 44px; }
+  .sw, .bulb { min-height: 52px; }
+  .cord { height: 52px; }
+  .handle { height: 40px; top: 6px; }
+  .bench { height: 120px; }
+  .bolt, .wrench { top: 58px; }
+  .say { min-height: 0; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .engine.running, .engine.shake { animation: none; } }
 </style>
+</head>
+<body>
 
 <canvas id="c"></canvas>
 
@@ -203,6 +224,7 @@ ol.steps li.done::after { content: " \2713"; }
       <button class="ghost" id="muteBtn1">Sound on</button>
     </div>
     <p class="hint" id="bestLine">Best: 0</p>
+    <p class="hint" id="installHint" hidden>Full screen: Chrome menu, then Add to Home screen.</p>
   </div>
 </div>
 
@@ -296,18 +318,28 @@ const FONT = "'Fredoka', 'Trebuchet MS', sans-serif";
 /* ---------- world: short side of the driveway is 300 units ---------- */
 const R = 2, CS = 4, M = 12, CUT = 46;       // snow canvas px per unit, grid cell, snowbank margin, cutting width
 let dpr = 1, S = 1, W = 300, H = 560, offX = 0, offY = 0;
+function viewSize() {
+  const vv = window.visualViewport;
+  return { w: vv ? vv.width : window.innerWidth, h: vv ? vv.height : window.innerHeight };
+}
 function fieldRect() {
-  const hud = $('hud'), top = hud.hidden ? 66 : hud.getBoundingClientRect().bottom;
-  return { x: 0, y: top, w: window.innerWidth, h: Math.max(120, window.innerHeight - top) };
+  const hud = $('hud'), v = viewSize(), top = hud.hidden ? 66 : hud.getBoundingClientRect().height;
+  return { x: 0, y: top, w: v.w, h: Math.max(120, v.h - top) };
 }
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cvs.width = Math.round(window.innerWidth * dpr); cvs.height = Math.round(window.innerHeight * dpr);
+  const v = viewSize();
+  cvs.style.width = v.w + 'px'; cvs.style.height = v.h + 'px';
+  cvs.width = Math.round(v.w * dpr); cvs.height = Math.round(v.h * dpr);
   const f = fieldRect();
   S = Math.min(f.w / W, f.h / H);
   offX = f.x + (f.w - W * S) / 2; offY = f.y + (f.h - H * S) / 2;
 }
 window.addEventListener('resize', resize);
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', resize);
+  visualViewport.addEventListener('scroll', resize);
+}
 
 /* ---------- storage ---------- */
 let best = 0, muted = false;
@@ -522,16 +554,24 @@ function snowAt(x, y) {
 }
 
 /* ---------- input ---------- */
-function toWorld(e) { return { x: (e.clientX - offX) / S, y: (e.clientY - offY) / S }; }
+function toWorld(e) {
+  const r = cvs.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (cvs.width / dpr) / r.width;
+  const y = (e.clientY - r.top) * (cvs.height / dpr) / r.height;
+  return { x: (x - offX) / S, y: (y - offY) / S };
+}
 cvs.addEventListener('pointerdown', e => {
   if (state !== 'play' || paused) return;
-  audio();
+  audio(); e.preventDefault();
   if (rest && !rest.forced && energy > 30) endRest();
   target = toWorld(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
 });
 cvs.addEventListener('pointermove', e => { if (target) target = toWorld(e); });
 const drop = () => { target = null; };
 cvs.addEventListener('pointerup', drop); cvs.addEventListener('pointercancel', drop);
+window.addEventListener('pointerup', drop);
+window.addEventListener('pointercancel', drop);
+window.addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------- little helpers ---------- */
 function pop(x, y, txt, col = '#1d2a38', big = false) { texts.push({ x: clamp(x, 70 * Z, W - 70 * Z), y: clamp(y, 24 * Z, H - 10), txt, col, big, life: big ? 1.8 : 1.2 }); }
@@ -934,7 +974,7 @@ function render() {
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = 'rgba(255,255,255,.85)';
-  for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x * window.innerWidth, f.y * window.innerHeight, f.r, 0, TAU); ctx.fill(); }
+  for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x * cvs.width / dpr, f.y * cvs.height / dpr, f.r, 0, TAU); ctx.fill(); }
 }
 
 /* ---------- HUD and screens ---------- */
@@ -1134,6 +1174,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 syncMute(); toMenu();
+const install = $('installHint');
+if (install && location.protocol === 'https:' && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) install.hidden = false;
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 requestAnimationFrame(frame);
 })();
 </script>
+</body>
+</html>

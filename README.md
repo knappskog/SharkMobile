@@ -21,4 +21,21 @@ A second game in `snow/index.html`, also a single file. An old lady clears the d
 - **Rocks** snap the shear pin: tighten a new one, then restart the warm engine (no choke).
 - **Coffee** refills her energy. If it runs out she has to stop and catch her breath.
 
-Works in portrait or landscape on iPhone and Android.
+Works in portrait or landscape. Hold a finger on the driveway to steer.
+
+## Play Snow Lines on Android
+
+The game is the single page in `snow/`. Nothing to compile.
+
+The publish workflow (`.github/workflows/snow-lines.yml`) runs when this branch is pushed, and again after the pull request merges. It does two things:
+
+1. **GitHub Pages**, so Chrome can open a link. The repository stays private. GitHub still publishes the page on the public internet; that is how Pages works, and this game has no private data in it. Private repositories can use Pages on GitHub Pro, Team, or Enterprise. GitHub Free only allows Pages for a public repository, so that job fails on the Free plan. Do not make this repository public to get around that.
+2. **A release named Snow Lines** (`snow-lines`) with `SnowLines.html`. This works on a private repository without Pages. It needs Actions allowed to write, which is the default unless the repository is set to read-only workflow tokens.
+
+**If the Pages job is green**, on the phone open:
+
+https://knappskog.github.io/sharkmobile/
+
+Then Chrome menu → **Add to Home screen**. Launch Snow Lines from the home screen after that.
+
+**If the Pages job failed**, on the phone, in Chrome, sign in to GitHub and open the [Snow Lines release](https://github.com/knappskog/SharkMobile/releases/tag/snow-lines). Download `SnowLines.html` and open that download in Chrome. It is a web page, not an APK, so Android does not need an unknown-sources install.

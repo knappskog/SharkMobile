@@ -1,0 +1,56 @@
+name: Publish Snow Lines
+
+on:
+  push:
+    branches:
+      - ccr-c8b52221-xjwkov
+      - cursor/snow-lines-android-76bb
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: snow-lines
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    name: GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Upload the game
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: snow
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  release:
+    name: Phone download
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Pack the game
+        run: |
+          cp snow/index.html SnowLines.html
+          (cd snow && zip -r -X ../SnowLines.zip .)
+      - name: Update the snow-lines release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view snow-lines >/dev/null 2>&1; then
+            gh release create snow-lines --title "Snow Lines" --notes-file .github/snow-lines-release.md
+          else
+            gh release edit snow-lines --title "Snow Lines" --notes-file .github/snow-lines-release.md
+          fi
+          gh release upload snow-lines SnowLines.html SnowLines.zip --clobber
