@@ -62,8 +62,12 @@ jobs:
           when=$(TZ=Europe/Oslo date '+%Y-%m-%d %H:%M %Z')
           live_sha=$(git -C src-pages rev-parse --short=7 HEAD)
           stage_sha=$(git -C src-staging rev-parse --short=7 HEAD)
-          live="v${GITHUB_RUN_NUMBER} · ${live_sha} · ${when}"
           stage="v${GITHUB_RUN_NUMBER} · ${stage_sha} · ${when}"
+          if [ "${GITHUB_REF_NAME}" != "pages" ] && curl -fsS --retry 5 --retry-delay 2 -o /tmp/live-version.json https://knappskog.github.io/SharkMobile/version.json; then
+            live=$(python3 -c 'import json; print(json.load(open("/tmp/live-version.json"))["version"])')
+          else
+            live="v${GITHUB_RUN_NUMBER} · ${live_sha} · ${when}"
+          fi
           echo "Live ${live}"
           echo "Staging ${stage}"
           LIVE="$live" STAGE="$stage" python3 - << 'PY'

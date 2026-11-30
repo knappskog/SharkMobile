@@ -246,6 +246,47 @@ ol.steps li.done::after { content: " \2713"; }
   color: rgba(82, 100, 122, .78);
   text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
 }
+#starter {
+  padding: 8px 10px 10px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #6a4a38 0%, #1a120e 46%, #090807 100%);
+}
+#starter .card, #starter .card.wide {
+  width: 100%; height: 100%; max-width: none; padding: 8px 6px 4px; gap: 6px;
+  background: transparent; box-shadow: none;
+}
+#starter .col { min-height: 0; height: 100%; }
+#starter h2 { font-size: 26px; color: #f6f1ea; text-shadow: 0 2px 0 #000; }
+#starter .engine {
+  flex: 1; height: auto; min-height: 68vh; padding: 0; display: block;
+  background: transparent; box-shadow: none; overflow: visible;
+}
+#starter .machine { width: 100%; height: 100%; filter: drop-shadow(0 18px 16px rgba(0,0,0,.45)); }
+#starter .cord {
+  position: absolute; inset: 0; height: auto; border-radius: 0;
+  background: none; box-shadow: none; overflow: visible;
+}
+#starter .handle {
+  position: absolute; left: 46%; top: 72%; width: 78px; height: 20px; border-radius: 10px;
+  background: linear-gradient(#f8e7c4, #c4924a 70%, #8a5a1c);
+  box-shadow: 0 4px 0 #5c3a10, inset 0 1px 0 #fff;
+  color: transparent; font-size: 0;
+}
+#starter .handle::before, #starter .handle::after { display: none; }
+#starter .handle i {
+  display: block; width: 10px; height: 36px; margin: -18px auto 0; border-radius: 5px;
+  background: linear-gradient(#6e4a16, #3a250c); box-shadow: none;
+}
+#starter .part { min-height: 0; }
+#starter .part.ign {
+  left: 58%; top: 46%; width: 54px; height: 54px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6a7582, #1b2026 70%);
+}
+#starter .part.choke { left: 72%; top: 30%; width: 22px; height: 78px; border-radius: 8px; }
+#starter .part.bulb { left: 74%; top: 50%; width: 52px; height: 52px; }
+#starter .sw .lbl, #starter .bulb .lbl { font-size: 8px; }
+#starter .sw b, #starter .bulb b { font-size: 11px; }
+#starter ol.steps { color: #f6f1ea; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -291,34 +332,43 @@ ol.steps li.done::after { content: " \2713"; }
       <h2 id="startTitle">Start the engine</h2>
       <p class="say" id="startMsg"></p>
       <div class="engine" id="engine">
-        <svg class="machine" id="machine" viewBox="0 0 360 230" aria-hidden="true">
+        <svg class="machine" id="machine" viewBox="0 0 390 700" aria-hidden="true">
           <defs>
             <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ff5a52"/><stop offset=".45" stop-color="#d8232a"/><stop offset="1" stop-color="#8d1016"/>
+              <stop offset="0" stop-color="#ff7a72"/><stop offset=".42" stop-color="#d8232a"/><stop offset="1" stop-color="#6e0c12"/>
             </linearGradient>
             <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#6a7582"/><stop offset="1" stop-color="#1c232b"/>
+              <stop offset="0" stop-color="#d5dee8"/><stop offset=".5" stop-color="#6a7582"/><stop offset="1" stop-color="#1c232b"/>
             </linearGradient>
-            <radialGradient id="cup" cx="40%" cy="35%">
-              <stop offset="0" stop-color="#f4f7fb"/><stop offset=".55" stop-color="#9aa6b3"/><stop offset="1" stop-color="#2a3138"/>
+            <radialGradient id="cup" cx="38%" cy="32%">
+              <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b7c3d0"/><stop offset="1" stop-color="#2a3138"/>
+            </radialGradient>
+            <radialGradient id="lamp" cx="40%" cy="40%">
+              <stop offset="0" stop-color="#fff6d0"/><stop offset="1" stop-color="#8aa0b4"/>
             </radialGradient>
           </defs>
-          <ellipse cx="250" cy="196" rx="120" ry="14" fill="rgba(20,24,30,.35)"/>
-          <rect x="70" y="168" width="46" height="22" rx="8" fill="#14181d"/>
-          <rect x="230" y="166" width="50" height="24" rx="8" fill="#14181d"/>
-          <circle cx="92" cy="176" r="7" fill="#8d98a4"/><circle cx="254" cy="176" r="8" fill="#8d98a4"/>
-          <path d="M40 150 h250 a18 18 0 0 0 18-18 V96 H150 V78 h-70 a16 16 0 0 0-16 16 v56 z" fill="url(#bodyG)"/>
-          <path d="M48 92 h90 v10 H48z" fill="rgba(255,255,255,.22)"/>
-          <rect x="286" y="108" width="62" height="52" rx="10" fill="#9c1219"/>
-          <path d="M300 118 h36 M300 130 h36 M300 142 h36" stroke="#f2b632" stroke-width="4" stroke-linecap="round"/>
-          <path d="M250 96 v-28 h18 v-16 h-28 v44 z" fill="url(#metal)"/>
-          <ellipse cx="245" cy="50" rx="16" ry="6" fill="#14181d"/>
-          <circle cx="168" cy="78" r="11" fill="#c9a24a" stroke="#6e5316" stroke-width="2"/>
-          <path d="M168 72 v12 M162 78 h12" stroke="#4a3810" stroke-width="2"/>
-          <circle id="recoilCup" cx="118" cy="128" r="34" fill="#1b2026"/>
-          <circle cx="118" cy="128" r="26" fill="url(#cup)"/>
-          <circle cx="118" cy="128" r="7" fill="#14181d"/>
-          <path id="ropePath" d="M118 128 Q150 150 168 146" fill="none" stroke="#e7d3a4" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="200" cy="640" rx="160" ry="22" fill="rgba(0,0,0,.45)"/>
+          <rect x="46" y="560" width="70" height="36" rx="12" fill="#14181d"/>
+          <rect x="262" y="556" width="78" height="40" rx="12" fill="#14181d"/>
+          <circle cx="78" cy="574" r="12" fill="#c5d0dc"/><circle cx="300" cy="572" r="14" fill="#c5d0dc"/>
+          <circle cx="78" cy="574" r="4" fill="#1b2026"/><circle cx="300" cy="572" r="5" fill="#1b2026"/>
+          <path d="M36 520 h250 a28 28 0 0 0 28-28 V300 H150 V230 h-78 a24 24 0 0 0-24 24 v266 z" fill="url(#bodyG)"/>
+          <path d="M58 268 h120 v16 H58z" fill="rgba(255,255,255,.28)"/>
+          <path d="M70 360 h150" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+          <circle cx="70" cy="330" r="5" fill="#d5dee8"/><circle cx="250" cy="330" r="5" fill="#d5dee8"/>
+          <circle cx="70" cy="470" r="5" fill="#d5dee8"/><circle cx="250" cy="470" r="5" fill="#d5dee8"/>
+          <rect x="300" y="340" width="78" height="150" rx="16" fill="#9c1219" stroke="#5c0c12" stroke-width="4"/>
+          <path d="M318 370 h46 M318 398 h46 M318 426 h46 M318 454 h46" stroke="#f2b632" stroke-width="7" stroke-linecap="round"/>
+          <path d="M250 300 v-70 h28 v-36 h-46 v106 z" fill="url(#metal)"/>
+          <ellipse cx="244" cy="186" rx="24" ry="8" fill="#14181d"/>
+          <circle cx="196" cy="250" r="16" fill="#c9a24a" stroke="#6e5316" stroke-width="3"/>
+          <path d="M196 240 v20 M186 250 h20" stroke="#4a3810" stroke-width="3"/>
+          <circle cx="150" cy="400" r="16" fill="url(#lamp)"/>
+          <circle id="recoilCup" cx="118" cy="470" r="62" fill="#1b2026"/>
+          <circle cx="118" cy="470" r="48" fill="url(#cup)"/>
+          <circle cx="118" cy="470" r="14" fill="#14181d"/>
+          <path d="M100 470 h36 M118 452 v36" stroke="#6a7582" stroke-width="3"/>
+          <path id="ropePath" d="M118 470 Q180 520 210 540" fill="none" stroke="#f3e2b8" stroke-width="8" stroke-linecap="round"/>
         </svg>
         <button class="part ign sw" id="ignBtn"><span class="lbl">Ignition</span><b>OFF</b></button>
         <button class="part choke sw" id="chokeBtn" aria-label="Choke"><span class="lbl">Choke</span><b></b></button>
@@ -404,7 +454,7 @@ const FONT = "'Fredoka', 'Trebuchet MS', sans-serif";
 /* ---------- world: short side of the driveway is 300 units ---------- */
 const R = 2, CS = 4, M = 12, CUT = 46;       // snow canvas px per unit, grid cell, snowbank margin, cutting width
 let dpr = 1, S = 1, W = 300, H = 560, offX = 0, offY = 0, camS = 1, camOX = 0, camOY = 0;
-const ZOOM = 2.55;
+const ZOOM = 2.15;
 function placeCamera() {
   const f = fieldRect();
   camS = S * ZOOM;
@@ -417,8 +467,11 @@ function viewSize() {
   return { w: vv ? vv.width : window.innerWidth, h: vv ? vv.height : window.innerHeight };
 }
 function fieldRect() {
-  const hud = $('hud'), v = viewSize(), top = hud.hidden ? 66 : hud.getBoundingClientRect().height;
-  return { x: 0, y: top, w: v.w, h: Math.max(120, v.h - top) };
+  const hud = $('hud'), v = viewSize();
+  const bar = hud.hidden ? 0 : hud.getBoundingClientRect().height;
+  const sky = Math.max(118, v.h * .22);
+  const top = bar + sky;
+  return { x: 0, y: top, w: v.w, h: Math.max(160, v.h - top) };
 }
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -497,7 +550,7 @@ function buildLevel() {
 
   // ground: asphalt with grit
   [groundC, gctx] = mk(W, H);
-  gctx.fillStyle = '#2a3138'; gctx.fillRect(0, 0, W, H);
+  gctx.fillStyle = '#5c6b7c'; gctx.fillRect(0, 0, W, H);
   for (let i = 0; i < W * H / 14; i++) { gctx.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.12)'; gctx.fillRect(rand(0, W), rand(0, H), rand(.6, 1.6), rand(.6, 1.6)); }
   for (let i = 0; i < 9; i++) { gctx.fillStyle = 'rgba(0,0,0,.06)'; gctx.beginPath(); gctx.ellipse(rand(0, W), rand(0, H), rand(20, 60), rand(10, 30), rand(0, 3), 0, TAU); gctx.fill(); }
 
@@ -569,6 +622,18 @@ function buildLevel() {
   // she starts on a small cleared patch by the shed door
   for (const c of [sctx, shctx]) { c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(b.x - Math.cos(b.a) * 16, b.y - Math.sin(b.a) * 16, 34, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (grid[j * gw + i] === 1 && Math.hypot((i + .5) * CS - b.x + Math.cos(b.a) * 16, (j + .5) * CS - b.y + Math.sin(b.a) * 16) < 33) grid[j * gw + i] = 0;
+  {
+    const ca = Math.cos(b.a), sa = Math.sin(b.a), len = 130;
+    for (const c of [sctx, shctx]) {
+      c.save(); c.globalCompositeOperation = 'destination-out'; c.translate(b.x, b.y); c.rotate(b.a);
+      c.fillRect(-6, -18, len, 36); c.restore(); c.globalCompositeOperation = 'source-over';
+    }
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      if (grid[j * gw + i] !== 1) continue;
+      const dx = (i + .5) * CS - b.x, dy = (j + .5) * CS - b.y, lx = dx * ca + dy * sa, ly = -dx * sa + dy * ca;
+      if (lx > -8 && lx < len && Math.abs(ly) < 20) grid[j * gw + i] = 0;
+    }
+  }
   total = 0; for (let i = 0; i < grid.length; i++) if (grid[i] === 1) total++;
   cleared = 0; neatCells = 0; longest = 0; toysHit = 0; rocksHit = 0; doneT = 0;
   parts = []; smoke = []; texts = []; shredQ = []; movers = []; lamps = []; prints = []; childT = day >= 3 ? 7 : Infinity; sledT = day >= 4 ? 13 : Infinity; dogT = day >= 4 ? 4 : Infinity; wolfT = day >= 5 ? 9 : Infinity; fuel = 100; fuelWarned = false; foot = null; stillT = 0; overT = 0; target = null; rest = null; energy = 100; tiredWarned = false; voiceCd = 2; stepSnd = 0;
@@ -910,10 +975,10 @@ function drawBlower() {
   ctx.save(); ctx.translate(b.x, b.y);
   const face = Math.cos(b.a) < 0 ? -1 : 1;
   ctx.scale(face, 1);
-  const fr = Math.floor(Math.abs(b.walk) * 1.4) % 4;
+  const fr = 1 + (Math.floor(Math.abs(b.walk) * 1.6) % 4);
   const img = rest ? SnowSprites.sit : (energy < 24 && Math.sin(t * 1.7) > .86 ? SnowSprites.wipe : energy < 30 ? SnowSprites.tired : b.moving ? SnowSprites.lady[fr] : SnowSprites.lady[0]);
-  ctx.drawImage(img, -86, -78, 70, 86);
-  ctx.drawImage(SnowSprites.blower[Math.floor(Math.abs(b.spin)) % 4], -8, -52, 78, 62);
+  ctx.drawImage(img, -98, -96, 92, 104);
+  ctx.drawImage(SnowSprites.blower[Math.floor(Math.abs(b.spin)) % 4], -6, -58, 96, 74);
   if ((energy < 36 || rest) && eng.running) {
     ctx.globalAlpha = .55; circ(face > 0 ? -22 : -22, -62 - (t * 6 % 8), 2.4, '#fff'); ctx.globalAlpha = 1;
   }
@@ -933,25 +998,84 @@ function drawWalker() {
   if (!SnowSprites.ready) return;
   ctx.save(); ctx.translate(foot.x, foot.y);
   ctx.scale(Math.cos(foot.a) < 0 ? -1 : 1, 1);
-  const fr = Math.floor(Math.abs(foot.walk) * 1.4) % 4;
-  ctx.drawImage(foot.moving ? SnowSprites.lady[fr] : SnowSprites.lady[0], -36, -70, 64, 78);
+  const fr = 1 + (Math.floor(Math.abs(foot.walk) * 1.6) % 4);
+  ctx.drawImage(foot.moving ? SnowSprites.lady[fr] : SnowSprites.lady[0], -40, -88, 84, 96);
   ctx.restore();
   if (foot.carry) drawCan(foot.x + Math.cos(foot.a + 1.2) * 18, foot.y + Math.sin(foot.a + 1.2) * 18);
+}
+function paintHouse(g, x, y, w, h, roof) {
+  g.fillStyle = 'rgba(16,18,24,.28)'; g.fillRect(x + 5, y + 8, w, h);
+  g.fillStyle = '#e7eef6'; g.fillRect(x, y, w, h);
+  g.fillStyle = roof; g.beginPath(); g.moveTo(x - 8, y + 2); g.lineTo(x + w / 2, y - h * .62); g.lineTo(x + w + 8, y + 2); g.fill();
+  g.fillStyle = '#f7fbff'; g.beginPath(); g.moveTo(x + w * .2, y - h * .05); g.lineTo(x + w / 2, y - h * .42); g.lineTo(x + w * .8, y - h * .05); g.fill();
+  g.shadowColor = '#ffb020'; g.shadowBlur = 14;
+  g.fillStyle = '#ffd27a'; g.fillRect(x + w * .16, y + h * .28, w * .24, h * .32); g.fillRect(x + w * .58, y + h * .28, w * .24, h * .32);
+  g.shadowBlur = 0;
+  g.fillStyle = '#6d4c41'; g.fillRect(x + w * .42, y + h * .55, w * .16, h * .45);
+}
+function paintFir(g, x, y, r) {
+  g.fillStyle = 'rgba(16,18,24,.3)'; g.beginPath(); g.ellipse(x + 4, y + 6, r * .7, r * .28, 0, 0, TAU); g.fill();
+  g.fillStyle = '#5c4632'; g.fillRect(x - 3, y, 6, r * .45);
+  for (let k = 0; k < 3; k++) {
+    const w = r * (1.15 - k * .28), h = r * .72, yy = y - k * r * .38;
+    g.fillStyle = ['#0e3d32', '#1f6a52', '#3d9a72'][k];
+    g.beginPath(); g.moveTo(x, yy - h); g.lineTo(x + w, yy + 4); g.lineTo(x - w, yy + 4); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(247,251,255,.85)'; g.beginPath(); g.moveTo(x, yy - h); g.lineTo(x + w * .35, yy - h * .2); g.lineTo(x - w * .15, yy - h * .15); g.fill();
+  }
+}
+function drawVillage() {
+  const vw = cvs.width / dpr, top = fieldRect().y;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const drift = b ? -b.x * .35 : 0;
+  for (let i = -1; i < 8; i++) {
+    const x = ((i * 78 + drift) % (vw + 80)) - 40;
+    if (i % 2 === 0) paintFir(ctx, x, top - 8, 26 + (i % 3) * 4);
+    else paintHouse(ctx, x, top - 36, 48, 30, i % 4 === 1 ? '#9c1219' : '#1f6a52');
+  }
+  ctx.fillStyle = 'rgba(255,210,120,.9)';
+  ctx.shadowColor = '#ffb020'; ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.arc(vw * .22, top - 52, 5, 0, TAU); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(vw * .22, top - 48); ctx.lineTo(vw * .22, top + 8); ctx.stroke();
 }
 function render() {
   const cw = cvs.width, ch = cvs.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const sky = ctx.createLinearGradient(0, 0, 0, ch);
-  sky.addColorStop(0, '#f6c98a'); sky.addColorStop(.28, '#f4e2c4'); sky.addColorStop(.62, '#d5e4f2'); sky.addColorStop(1, '#b7cbe0');
+  const sky = ctx.createLinearGradient(0, 0, 0, ch * .62);
+  sky.addColorStop(0, '#12182c'); sky.addColorStop(.28, '#3c3a72'); sky.addColorStop(.48, '#e07a62'); sky.addColorStop(.66, '#f6c98a'); sky.addColorStop(1, '#c5d6ea');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(cw * .8, ch * .07, Math.max(10, ch * .028), 0, TAU); ctx.fill();
+  ctx.fillStyle = '#12182c'; ctx.beginPath(); ctx.arc(cw * .8 + ch * .01, ch * .065, Math.max(8, ch * .022), 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 28; i++) { ctx.globalAlpha = .35 + (i % 5) * .12; ctx.fillRect((i * 97) % cw, (i * 53) % (ch * .32), i % 4 === 0 ? 2 : 1.2, i % 4 === 0 ? 2 : 1.2); }
+  ctx.globalAlpha = 1;
   if (!groundC) return;
   placeCamera();
   const k = dpr * camS, sx = shake ? rand(-1, 1) * shake * 3 : 0, sy = shake ? rand(-1, 1) * shake * 3 : 0;
+  const f = fieldRect();
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
   ctx.setTransform(k, 0, 0, k, camOX * dpr + sx * k, camOY * dpr + sy * k);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.drawImage(groundC, 0, 0, W, H);
-  ctx.drawImage(shadowC, 0, 5, W, H);
+  ctx.drawImage(shadowC, 0, 14, W, H);
   ctx.drawImage(snowC, 0, 0, W, H);
+  {
+    const f = fieldRect();
+    const x0 = (f.x - camOX) / camS, y0 = (f.y - camOY) / camS;
+    const x1 = (f.x + f.w - camOX) / camS, y1 = (f.y + f.h - camOY) / camS;
+    const span = Math.max(40, y1 - y0);
+    paintHouse(ctx, x0 - 4, y0 + 6, 34, 22, '#9c1219');
+    paintHouse(ctx, x1 - 30, y0 + 10, 32, 20, '#1f6a52');
+    paintFir(ctx, x0 + 18, y0 + span * .42, 14);
+    paintFir(ctx, x1 - 16, y0 + span * .48, 13);
+    paintFir(ctx, x0 + 14, y1 - 22, 16);
+    paintFir(ctx, x1 - 14, y1 - 30, 15);
+  }
+  for (const p of prints) { ctx.globalAlpha = clamp(p.life, 0, .5); ctx.fillStyle = '#7f96ad'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 3.4, 1.7, 0, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
   for (const o of toys) drawToy(o);
   for (const o of rocks) drawRock(o);
   if (can && !(foot && foot.carry)) {
@@ -973,43 +1097,15 @@ function render() {
   for (const m of movers) {
     if (m.type !== 'dog' && (m.type !== 'wolf' || m.charging)) { ctx.strokeStyle = `rgba(216,35,42,${.45 + Math.sin(t * 8) * .3})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(m.x, m.y, 15 + Math.sin(t * 8) * 2, 0, TAU); ctx.stroke(); }
     if (m.type === 'sled' && m.wait > 0) { ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + Math.cos(m.a) * 900, m.y + Math.sin(m.a) * 900); ctx.stroke(); ctx.setLineDash([]); }
-    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a); ctx.scale(1.45, 1.45);
-    ctx.fillStyle = 'rgba(29,42,56,.25)'; ctx.beginPath(); ctx.ellipse(-1, 2.5, m.type === 'sled' ? 10 : 7, 6, 0, 0, TAU); ctx.fill();
-    if (m.type === 'child') {
-      const sw = m.wait > 0 ? 0 : Math.sin(m.walk * .8) * 3;
-      ctx.fillStyle = '#1b2026'; ctx.beginPath(); ctx.ellipse(sw, -3, 2.8, 1.8, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-sw, 3, 2.8, 1.8, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.ellipse(0, 0, 5, 7.4, 0, 0, TAU); ctx.fill();
-      circ(-1.2, -7.2, 2.2, '#3a86ff'); circ(-1.2, 7.2, 2.2, '#3a86ff');
-      circ(.6, 0, 4.6, '#ffd23f'); circ(2.2, -1.1, .7, '#1d2a38'); circ(.6, -3.4, 1.5, '#fff');
-      ctx.strokeStyle = '#3a86ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-1, -4); ctx.lineTo(-4, -7); ctx.moveTo(-1, 4); ctx.lineTo(-4, 7); ctx.stroke();
-    } else if (m.type === 'sled') {
-      ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-10, -6); ctx.quadraticCurveTo(0, -8, 10, -6); ctx.moveTo(-10, 6); ctx.quadraticCurveTo(0, 8, 10, 6); ctx.stroke();
-      ctx.fillStyle = '#c4843a'; rr(-8, -4.2, 16, 8.4, 2); ctx.fill();
-      ctx.fillStyle = m.suit; ctx.beginPath(); ctx.ellipse(-1, 0, 4.4, 5.6, 0, 0, TAU); ctx.fill();
-      circ(4, -3.2, 1.7, '#1b2026'); circ(4, 3.2, 1.7, '#1b2026');
-      circ(-1, 0, 4, '#ffd23f'); circ(.4, -1, .6, '#1d2a38'); circ(-1, -3.2, 1.4, '#fff');
-    } else {
-      const wolf = m.type === 'wolf', fur = wolf ? (m.hit ? '#e7c2b4' : '#9aa3ad') : '#c47a3a', dark = wolf ? '#3e4650' : '#5c3716';
-      if (wolf) ctx.scale(1.55, 1.55);
-      const wag = Math.sin(t * (wolf ? 6 : 18)) * (wolf ? 1.2 : 2.6), leg = Math.sin(m.walk * .9) * 2.2;
-      ctx.strokeStyle = dark; ctx.lineWidth = wolf ? 2.8 : 1.8; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-12, wag * 3, -14, wag); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(3 + leg, -3); ctx.lineTo(5 + leg, -6); ctx.moveTo(3 - leg, 3); ctx.lineTo(5 - leg, 6); ctx.moveTo(-4 - leg, -3); ctx.lineTo(-6 - leg, -6); ctx.moveTo(-4 + leg, 3); ctx.lineTo(-6 + leg, 6); ctx.stroke();
-      ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.2, 0, 0, TAU); ctx.fill();
-      circ(8, 0, 3.8, fur);
-      if (wolf) {
-        ctx.fillStyle = dark;
-        ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(5, -7); ctx.lineTo(9, -2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(5, 7); ctx.lineTo(9, 2); ctx.fill();
-        circ(10.2, -1.4, .8, m.charging ? '#ff5a3c' : '#ffd23f'); circ(10.2, 1.4, .8, m.charging ? '#ff5a3c' : '#ffd23f'); circ(12.2, 0, 1.5, '#1d2a38');
-      } else {
-        circ(6.2, -3.6, 2.2, dark); circ(6.2, 3.6, 2.2, dark);
-        circ(11, 0, 1.3, '#1d2a38'); circ(9.4, 1.5, .7, '#e26a6a');
-      }
-    }
+    if (window.SnowSprites && !SnowSprites.ready) SnowSprites.boot();
+    const fr = Math.floor(Math.abs(m.walk) / 7) % 4;
+    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a);
+    if (SnowSprites.ready && m.type === 'child') ctx.drawImage(SnowSprites.kid[fr], -24, -32, 48, 58);
+    else if (SnowSprites.ready && m.type === 'sled') ctx.drawImage(SnowSprites.sled, -30, -24, 60, 44);
+    else if (SnowSprites.ready && m.type === 'dog') ctx.drawImage(SnowSprites.dog[fr], -28, -20, 56, 36);
+    else if (SnowSprites.ready) ctx.drawImage(SnowSprites.wolf[fr], -32, -22, 68, 40);
     ctx.restore();
   }
-  ctx.restore();
 
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   for (const x of texts) {
@@ -1028,9 +1124,14 @@ function render() {
     ctx.strokeText(label, xx, yy); ctx.fillStyle = '#1d2a38'; ctx.fillText(label, xx, yy);
   }
 
+  ctx.restore();
+  drawVillage();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const vw = cvs.width / dpr, vh = cvs.height / dpr;
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  const vg = ctx.createRadialGradient(vw / 2, vh * .58, vw * .2, vw / 2, vh * .55, vw * .85);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(18,16,28,.34)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
   for (let i = 0; i < flakes.length; i++) {
     const f = flakes[i], far = i % 3 === 0, drift = far ? .35 : 1;
     ctx.globalAlpha = far ? .45 : .9;
@@ -1152,7 +1253,7 @@ $('primeBtn').addEventListener('click', () => { if (eng.running) return; eng.pri
     const pt = svg.createSVGPoint();
     pt.x = hb.left + hb.width / 2; pt.y = hb.top + hb.height / 2;
     const p = pt.matrixTransform(ctm.inverse());
-    const ax = 118, ay = 128;
+    const ax = 118, ay = 470;
     const max = Math.max(1, track.clientWidth * .45);
     const pull = clamp(pullX / max, 0, 1);
     const mx = (ax + p.x) / 2, my = (ay + p.y) / 2 + 10 + pull * 26;
