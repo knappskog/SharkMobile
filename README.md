@@ -17,9 +17,9 @@ There is one GitHub Pages site. `pages` is the live tree. `staging` is a preview
 - Staging Deep Bite: https://knappskog.github.io/SharkMobile/staging/deep-bite/
 - Staging Snow Lines: https://knappskog.github.io/SharkMobile/staging/snow/
 
-A push to `pages` or `staging` runs `.github/workflows/snow-lines.yml`. That workflow checks out both branches and publishes one site: the `pages` branch at the root, and the `staging` branch under `/staging/`. Staging pages show a yellow banner and `STAGING` in the footer, and they send `noindex`.
+A push to `staging` runs `.github/workflows/snow-lines.yml` from that branch. The workflow checks out both branches and publishes one site: the `pages` branch at the root, and the `staging` branch under `/staging/`. Staging pages show a yellow banner and `STAGING` in the footer, and they send `noindex`.
 
-Try graphics and sound changes on `staging` first. Merging `staging` into `pages` is what makes them live, and only when you ask for that.
+Try graphics and sound changes on `staging` first. Merging `staging` into `pages` is what makes them live, and only when you ask for that. That merge also puts this combined workflow on `pages`. Until then, a push to `pages` still runs the older workflow, which replaces the whole site and would remove `/staging/`.
 
 The `github-pages` environment must allow the branch that runs the workflow. Today that list is `pages` and `ccr-c8b52221-xjwkov`. A push to `staging` cannot publish until `staging` is added under Settings → Environments → github-pages → Deployment branches and tags.
 
