@@ -1,4 +1,4 @@
-const CACHE = 'sharkmobile-v1';
+const CACHE = 'sharkmobile-v2';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -8,7 +8,12 @@ const ASSETS = [
   './deep-bite/index.html',
   './deep-bite/card.png',
   './snow/index.html',
-  './snow/card.png'
+  './snow/audio.js',
+  './snow/card.png',
+  './snow/sfx/bark_yard.mp3',
+  './snow/sfx/kids_play.mp3',
+  './snow/sfx/kids_shout.mp3',
+  './snow/sfx/whine.mp3'
 ];
 
 self.addEventListener('install', event => {
