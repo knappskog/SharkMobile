@@ -680,7 +680,7 @@ function update(dt) {
         m.a = out ? Math.atan2(H / 2 - m.y, W / 2 - m.x) : Math.atan2(ty - m.y, tx - m.x);
         if (Math.random() < .55) { sfx.bark(); if (Math.random() < .5) pop(m.x, m.y - 12, 'Woof!', '#7a4a21'); }
       }
-    } else if (m.type === 'child' && Math.random() < dt * .18) { m.wait = rand(.8, 1.8); if (Math.random() < .6) sfx.child(); }
+    } else if (m.type === 'child' && Math.random() < dt * .1) { m.wait = rand(.6, 1.3); if (Math.random() < .22) sfx.child(); }
     const st = m.speed * dt; m.x += Math.cos(m.a) * st; m.y += Math.sin(m.a) * st; m.walk += st;
     if (m.type === 'sled') { if (m.walk - m.step > 2.5) { m.step = m.walk; for (const k of [-3, 3]) stamp(m.x - Math.sin(m.a) * k, m.y + Math.cos(m.a) * k, m.a, 1.6, .7); } }
     else if (m.walk - m.step > 7) { m.step = m.walk; m.foot = -m.foot; stamp(m.x - Math.sin(m.a) * 2.2 * m.foot, m.y + Math.cos(m.a) * 2.2 * m.foot, m.a, m.type === 'dog' ? 1.1 : 1.8, 1.1); }

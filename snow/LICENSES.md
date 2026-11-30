@@ -8,9 +8,9 @@ These files in `sfx/` are excerpts of Creative Commons Zero recordings. CC0 mean
 
 ### Children
 
-- Source: [Children voices](https://opengameart.org/content/children-voices) by Yaroslav_Novikov, OpenGameArt, 29 June 2020.
+- Source: [Group giggling](https://opengameart.org/content/group-giggling) by Nocturnal_Vanguard (AuraVoice), OpenGameArt, 14 February 2023.
 - License: CC0 1.0.
-- Used as `kids_play` (the opening burst) and `kids_shout` (a short shout later in the same file).
+- Four short excerpts, `kids_giggle1` through `kids_giggle4`. Highs above 3.2 kHz are rolled off and the level is lowered so the laughter stays soft. The earlier children-voices clips, including the shout, are no longer used.
 
 ### Dog
 

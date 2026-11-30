@@ -1,4 +1,4 @@
-const CACHE = 'sharkmobile-v2';
+const CACHE = 'sharkmobile-v3';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -11,8 +11,8 @@ const ASSETS = [
   './snow/audio.js',
   './snow/card.png',
   './snow/sfx/bark_yard.mp3',
-  './snow/sfx/kids_play.mp3',
-  './snow/sfx/kids_shout.mp3',
+  './snow/sfx/kids_giggle1.mp3',
+  './snow/sfx/kids_giggle2.mp3',
   './snow/sfx/whine.mp3'
 ];
 
