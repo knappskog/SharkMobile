@@ -49,7 +49,8 @@ button:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
 .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 800; }
 .bar { height: 12px; border-radius: 6px; background: var(--ice); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 100%; border-radius: 6px; background: var(--pine); }
-#energyFill.low { background: var(--red); animation: pulse .5s infinite alternate; }
+.bar i.fuel { background: #c98f14; }
+.bar i.low { background: var(--red); animation: pulse .5s infinite alternate; }
 #clearFill { background: var(--steel); width: 0; }
 @keyframes pulse { to { opacity: .4; } }
 .score { text-align: right; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
@@ -177,6 +178,7 @@ ol.steps li.done::after { content: " \2713"; }
 <div id="hud" hidden>
   <div class="meters">
     <div class="meter"><span class="lbl">Energy</span><div class="bar"><i id="energyFill"></i></div></div>
+    <div class="meter" id="fuelRow" hidden><span class="lbl">Fuel</span><div class="bar"><i id="fuelFill" class="fuel"></i></div></div>
     <div class="meter"><span class="lbl">Cleared</span><div class="bar"><i id="clearFill"></i></div></div>
   </div>
   <div class="score"><b id="score">0</b><span id="dayLbl">Day 1</span></div>
@@ -268,8 +270,8 @@ ol.steps li.done::after { content: " \2713"; }
 
 <div class="overlay" id="over" hidden>
   <div class="card">
-    <h2>Oh no. Game over.</h2>
-    <p class="tag">You hit a child. There is no coming back from that. Next time, stop and let them pass.</p>
+    <h2 id="overTitle">Oh no. Game over.</h2>
+    <p class="tag" id="overMsg">You hit a child. There is no coming back from that. Next time, stop and let them pass.</p>
     <div class="stats">
       <div class="stat"><span class="lbl">Score</span><b id="oScore">0</b></div>
       <div class="stat"><span class="lbl">Best</span><b id="oBest">0</b></div>
@@ -359,6 +361,9 @@ const sfx = {
   horror() { for (let i = 0; i < 8; i++) { tone(rand(120, 200), 60, .07, 'square', .14, i * .04); noise(.06, .35, 2000, i * .04); } tone(220, 55, 1.4, 'sawtooth', .2, .3); },
   bark() { tone(430, 250, .07, 'square', .13); tone(390, 220, .09, 'square', .13, .12); },
   yelp() { tone(900, 1500, .12, 'sine', .22); tone(1400, 650, .28, 'sine', .22, .12); },
+  howl() { tone(300, 560, .5, 'sine', .16); tone(560, 470, 1, 'sine', .16, .5); },
+  growl() { tone(95, 70, .7, 'sawtooth', .22); noise(.6, .2, 400); },
+  glug() { for (let i = 0; i < 5; i++) tone(260 - i * 20, 150, .12, 'sine', .22, i * .22); },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'triangle', .16, i * .14)); }
 };
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
@@ -391,7 +396,7 @@ function engineOff() {
 let state = 'menu', paused = false, t = 0, day = 1, score = 0, shake = 0;
 let groundC, snowC, shadowC, bankC, sctx, shctx, gctx;
 let grid, gw, gh, total = 1, cleared = 0, neatCells = 0;
-let b, toys = [], rocks = [], parts = [], smoke = [], texts = [], shredQ = [], rects = [], Z = 1, movers = [], childT = 0, sledT = 0, dogT = 0, overT = 0;
+let b, toys = [], rocks = [], parts = [], smoke = [], texts = [], shredQ = [], rects = [], Z = 1, movers = [], childT = 0, sledT = 0, dogT = 0, wolfT = 0, overT = 0, overWhy = '', fuel = 100, fuelWarned = false, can = null, foot = null, stillT = 0;
 let target = null, rest = null, energy = 100, tiredWarned = false;
 let line = { ref: 0, dist: 0, mult: 1 }, longest = 0, toysHit = 0, rocksHit = 0, doneT = 0;
 const flakes = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), r: rand(1, 2.6), v: rand(.03, .08), p: rand(0, TAU) }));
@@ -411,12 +416,13 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.r
 function buildLevel() {
   // three layouts in rotation: plain driveway, driveway with a garden path, and a big plot with a pavement (seen from further away)
   const f = fieldRect(), portrait = f.h >= f.w, ratio = Math.max(f.w, f.h) / Math.min(f.w, f.h);
-  const kind = (day - 1) % 4, Sh = kind >= 2 ? 420 : 300, L = clamp(Sh * ratio, Sh * 1.27, Sh * 2);
+  const kind = (day - 1) % 5, Sh = kind >= 2 ? 420 : 300, L = clamp(Sh * ratio, Sh * 1.27, Sh * 2);
   W = portrait ? Sh : L; H = portrait ? L : Sh; Z = Sh / 300;
   const uv = (u0, v0, u1, v1) => portrait ? { x0: u0, y0: v0, x1: u1, y1: v1 } : { x0: v0, y0: u0, x1: v1, y1: u1 };
   let su = M + 30, sv = L - M - 44;
   if (kind === 0) rects = [uv(M, M, Sh - M, L - M)];
   else if (kind === 1) { const d = L * .45; rects = [uv(M, d, Sh - M, L - M), uv(176, M + 30, 224, d + 20), uv(110, M, 290, M + 52)]; }
+  else if (kind === 4) { const d = L * .5; rects = [uv(M, M, M + 96, L - M), uv(M + 70, d, Sh - M, L - M), uv(M + 70, M, Sh - M, M + 52), uv(Sh - M - 60, M + 30, Sh - M, d + 20)]; }
   else if (kind === 3) { const d = L * .52; rects = [uv(M, d, Sh - M, L - M), uv(44, M + 30, 92, d + 20), uv(310, M + 30, 358, d + 20), uv(M, M, Sh - M, M + 52)]; }
   else { const d = L * .42; rects = [uv(110, d, Sh - M, L - M), uv(250, M + 30, 298, d + 20), uv(M, M, Sh - M, M + 52)]; su = 140; }
   resize();
@@ -463,8 +469,14 @@ function buildLevel() {
   const cfg = dayCfg(day);
   b = { x: portrait ? su : sv, y: portrait ? sv : su, a: portrait ? -Math.PI / 2 : Math.PI, moving: false, loaded: false, walk: 0, immune: 0, chute: 1.1, chuteT: 0, spin: 0 };
   toys = []; rocks = [];
-  const free = (x, y, gap) => Math.hypot(x - b.x, y - b.y) > 80 && ![...toys, ...rocks].some(o => Math.hypot(o.x - x, o.y - y) < gap);
+  const free = (x, y, gap) => Math.hypot(x - b.x, y - b.y) > 80 && ![...toys, ...rocks, ...(can ? [can] : [])].some(o => Math.hypot(o.x - x, o.y - y) < gap);
   const place = (n, make) => { for (let i = 0, tries = 0; i < n && tries < 3000; tries++) { const x = rand(0, W), y = rand(0, H); if (inRects(x, y, 22) && free(x, y, 52)) { make(x, y); i++; } } };
+  can = null;
+  if (day >= 5) {   // the fuel can sits at the far side of the plot
+    let bestD = 0;
+    for (let i = 0; i < 300; i++) { const x = rand(0, W), y = rand(0, H), d = Math.hypot(x - b.x, y - b.y); if (inRects(x, y, 18) && d > bestD) { bestD = d; can = { x, y }; } }
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (Math.hypot((i + .5) * CS - can.x, (j + .5) * CS - can.y) < 11) grid[j * gw + i] = 2;
+  }
   place(cfg.rocks, (x, y) => {
     const r = rand(8, 12), pts = []; for (let i = 0; i < 9; i++) pts.push(r * rand(.75, 1.1));
     rocks.push({ x, y, r, pts });
@@ -477,7 +489,7 @@ function buildLevel() {
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (grid[j * gw + i] === 1 && Math.hypot((i + .5) * CS - b.x + Math.cos(b.a) * 16, (j + .5) * CS - b.y + Math.sin(b.a) * 16) < 33) grid[j * gw + i] = 0;
   total = 0; for (let i = 0; i < grid.length; i++) if (grid[i] === 1) total++;
   cleared = 0; neatCells = 0; longest = 0; toysHit = 0; rocksHit = 0; doneT = 0;
-  parts = []; smoke = []; texts = []; shredQ = []; movers = []; childT = day >= 3 ? 7 : Infinity; sledT = day >= 4 ? 13 : Infinity; dogT = day >= 4 ? 4 : Infinity; overT = 0; target = null; rest = null; energy = 100; tiredWarned = false;
+  parts = []; smoke = []; texts = []; shredQ = []; movers = []; childT = day >= 3 ? 7 : Infinity; sledT = day >= 4 ? 13 : Infinity; dogT = day >= 4 ? 4 : Infinity; wolfT = day >= 5 ? 9 : Infinity; fuel = 100; fuelWarned = false; foot = null; stillT = 0; overT = 0; target = null; rest = null; energy = 100; tiredWarned = false;
   line = { ref: b.a, dist: 0, mult: 1 };
 }
 
@@ -541,7 +553,7 @@ function endLine() {
   line = { ref: b.a, dist: 0, mult: 1 };
 }
 function startRest(forced) {
-  if (rest || state !== 'play') return;
+  if (rest || foot || state !== 'play') return;
   rest = { forced, t: 0 }; target = null; endLine();
   if (forced) { sfx.phew(); pop(b.x, b.y - 34, 'Phew! I need a sit-down.', '#d8232a', true); }
   else { sfx.sip(); pop(b.x, b.y - 34, 'Coffee time', '#1f6a52', true); }
@@ -558,6 +570,19 @@ function update(dt) {
     rest.t += dt; energy = Math.min(100, energy + (rest.forced ? 15 : 27) * dt);
     if (Math.random() < dt * 5) smoke.push({ x: b.x - Math.cos(b.a) * 44 + rand(-2, 2), y: b.y - Math.sin(b.a) * 44, vx: rand(-3, 3), vy: -12, r: 1.5, life: .8, steam: true });
     if (energy >= 100) endRest();
+  } else if (foot) {
+    foot.moving = false;
+    if (foot.fill > 0) {
+      foot.fill -= dt;
+      if (foot.fill <= 0) { fuel = 100; fuelWarned = false; foot = null; target = null; openStarter(true); say('Tank is full. She is still warm, so no choke.'); return; }
+    } else if (target) {
+      const dx = target.x - foot.x, dy = target.y - foot.y, d = Math.hypot(dx, dy);
+      if (d > 6) { foot.a = Math.atan2(dy, dx); const np = keepIn(foot.x + dx / d * 80 * dt, foot.y + dy / d * 80 * dt); foot.x = np.x; foot.y = np.y; foot.walk += 80 * dt * .22; foot.moving = true; }
+    }
+    if (!foot.carry && Math.hypot(foot.x - can.x, foot.y - can.y) < 16) { foot.carry = true; sfx.click(); pop(foot.x, foot.y - 24, 'Got the can. Back to the blower!', '#1f6a52', true); }
+    if (foot.carry && !foot.fill && Math.hypot(foot.x - b.x, foot.y - b.y) < 34) { foot.fill = 1; sfx.glug(); pop(b.x, b.y - 30, 'Glug glug glug', '#c98f14', true); }
+  } else if (b.refuel > 0) {
+    b.refuel -= dt; fuel = Math.min(100, fuel + 70 * dt); if (b.refuel <= 0) { fuel = 100; fuelWarned = false; }
   } else if (target && !doneT) {
     const dx = target.x - b.x, dy = target.y - b.y, d = Math.hypot(dx, dy);
     if (d > 20) {
@@ -595,7 +620,11 @@ function update(dt) {
       }
       for (const m of movers) {
         const lx = (m.x - ax) * ca + (m.y - ay) * sa, ly = -(m.x - ax) * sa + (m.y - ay) * ca;
-        if (Math.abs(lx) < 12 && Math.abs(ly) < CUT / 2 + 3) { if (m.type !== 'dog') return childHit(); if (!m.hit) dogHit(m); }
+        if (Math.abs(lx) < 12 && Math.abs(ly) < CUT / 2 + 3) { if (m.type === 'wolf') { if (!m.hit) wolfHit(m); } else if (m.type !== 'dog') return childHit(); else if (!m.hit) dogHit(m); }
+      }
+      if (can && Math.hypot(ax - can.x, ay - can.y) < 26) {
+        b.x -= ca * step; b.y -= sa * step;
+        if (fuel < 90) { b.refuel = 1.5; target = null; endLine(); sfx.glug(); pop(can.x, can.y - 22, 'Glug glug glug', '#c98f14', true); }
       }
       // rocks
       for (const o of rocks) {
@@ -619,11 +648,40 @@ function update(dt) {
   if (eng.running) { b.spin += dt * (b.moving ? 14 : 5); if (Math.random() < dt * (b.loaded ? 5 : 2)) puffSmoke(1, false); }
   engineSet(b.loaded ? 'load' : b.moving ? 'run' : 'idle');
 
+  // fuel runs down from day 5; an empty tank means walking to the can
+  const P = foot ? foot : { x: b.x - Math.cos(b.a) * 33, y: b.y - Math.sin(b.a) * 33 };
+  stillT = (foot ? foot.moving : b.moving) ? 0 : stillT + dt;
+  if (can && eng.running && !doneT) {
+    fuel -= (b.moving ? 1.9 : .4) * dt;
+    if (fuel < 25 && !fuelWarned) { fuelWarned = true; pop(b.x, b.y - 30, 'Fuel is low. Drive to the red can.', '#c98f14', true); }
+    if (fuel <= 0) {
+      fuel = 0; eng.running = false; engineOff(); sfx.die(); puffSmoke(5, true); endLine();
+      foot = { x: P.x, y: P.y, a: b.a, walk: 0, carry: false, fill: 0, moving: false };
+      pop(b.x, b.y - 34, 'Out of fuel! Walk to the red can.', '#d8232a', true);
+    }
+  }
   // passers-by: a child on foot, children on sleds, and a dog
   const stamp = (x, y, a, rx, ry) => { sctx.globalCompositeOperation = 'source-atop'; sctx.fillStyle = 'rgba(120,150,182,.55)'; sctx.beginPath(); sctx.ellipse(x, y, rx, ry, a, 0, TAU); sctx.fill(); sctx.globalCompositeOperation = 'source-over'; };
   for (const m of movers) {
     if (m.wait > 0) { m.wait -= dt; continue; }
-    if (m.type === 'dog') {
+    if (m.type === 'wolf') {
+      m.life -= dt;
+      if (m.hit) { /* running for the hills */ }
+      else if (m.life <= 0) { if (!m.leaving) { m.leaving = true; m.charging = false; m.speed = 70; m.a = Math.atan2(m.y - H / 2, m.x - W / 2); } }
+      else {
+        const d = Math.hypot(P.x - m.x, P.y - m.y);
+        if (foot || stillT > 1.3) {   // it goes for anyone standing still, or on foot
+          m.a = Math.atan2(P.y - m.y, P.x - m.x); m.speed = foot ? 58 : 88;
+          if (!m.charging) { m.charging = true; sfx.growl(); pop(P.x, P.y - 38, foot ? 'The wolf is after you. Keep walking!' : 'The wolf is coming. Move!', '#d8232a', true); }
+          if (d < 11) return wolfKill();
+        } else {
+          m.charging = false; m.speed = 46;
+          const ang = Math.atan2(m.y - P.y, m.x - P.x) + m.dir * .6;
+          m.a = Math.atan2(P.y + Math.sin(ang) * 72 - m.y, P.x + Math.cos(ang) * 72 - m.x);
+          if (Math.random() < dt * .2) m.dir = -m.dir;
+        }
+      }
+    } else if (m.type === 'dog') {
       m.life -= dt; m.turn -= dt;
       const out = m.x < 8 || m.y < 8 || m.x > W - 8 || m.y > H - 8;
       if (m.life > 0 && (m.turn <= 0 || out)) {
@@ -636,13 +694,14 @@ function update(dt) {
     const st = m.speed * dt; m.x += Math.cos(m.a) * st; m.y += Math.sin(m.a) * st; m.walk += st;
     if (m.type === 'sled') { if (m.walk - m.step > 2.5) { m.step = m.walk; for (const k of [-3, 3]) stamp(m.x - Math.sin(m.a) * k, m.y + Math.cos(m.a) * k, m.a, 1.6, .7); } }
     else if (m.walk - m.step > 7) { m.step = m.walk; m.foot = -m.foot; stamp(m.x - Math.sin(m.a) * 2.2 * m.foot, m.y + Math.cos(m.a) * 2.2 * m.foot, m.a, m.type === 'dog' ? 1.1 : 1.8, 1.1); }
-    if (m.x < -16 || m.y < -16 || m.x > W + 16 || m.y > H + 16) m.gone = true;
+    if ((m.x < -16 || m.y < -16 || m.x > W + 16 || m.y > H + 16) && (m.type !== 'wolf' || m.leaving || m.hit)) m.gone = true;
   }
   movers = movers.filter(m => !m.gone);
   if (!doneT) {
     if ((childT -= dt) <= 0) { childT = spawnMover('child') ? rand(14, 24) : 1; }
     if ((sledT -= dt) <= 0) { sledT = spawnMover('sled') ? rand(9, 16) : 1; }
     if ((dogT -= dt) <= 0) { dogT = spawnMover('dog') ? rand(30, 45) : 1; }
+    if ((wolfT -= dt) <= 0) { wolfT = spawnMover('wolf') ? rand(40, 55) : 1; }
   }
 
   if (!doneT && cleared / total >= .92) { doneT = 1.3; endLine(); target = null; sfx.fanfare(); pop(W / 2, H / 2, 'Driveway clear!', '#d8232a', true); }
@@ -657,8 +716,18 @@ function spawnMover(type) {
   const px = clamp(x, 70 * Z, W - 70 * Z), py = clamp(y, 40, H - 30);
   if (type === 'child') { sfx.child(); pop(px, py, 'Careful, a child!', '#d8232a', true); }
   else if (type === 'sled') { m.speed = 62; m.wait = 1.6; m.suit = pick(['#ff5fa2', '#22c7d6', '#ff8c1a']); sfx.child(); pop(px, py, 'Sled coming!', '#d8232a', true); }
+  else if (type === 'wolf') { m.speed = 46; m.life = rand(18, 26); m.dir = Math.random() < .5 ? 1 : -1; sfx.howl(); pop(px, py, 'A wolf! Keep moving.', '#d8232a', true); }
   else { m.speed = 58; m.life = rand(16, 24); m.turn = 0; sfx.bark(); pop(px, py, 'Woof! Woof!', '#7a4a21', true); }
   movers.push(m); return true;
+}
+function wolfHit(m) {
+  m.hit = true; m.charging = false; m.speed = 130; m.a = Math.atan2(m.y - b.y, m.x - b.x);
+  score += 500; shredQ.push({ cols: ['#8b949e', '#c9d3dd', '#5d6975'], n: 70 }); shake = .6; buzz([40, 30, 80]); sfx.shred(); sfx.yelp();
+  pop(m.x, m.y - 16, 'Wolf shaved! +500', '#1f6a52', true);
+}
+function wolfKill() {
+  overWhy = 'wolf'; state = 'over'; overT = 1.5; target = null; shake = 1; buzz([200, 80, 300]); sfx.growl(); sfx.horror();
+  eng.running = false; engineOff();
 }
 function dogHit(m) {
   m.hit = true; m.life = 0; m.speed = 120; m.a = Math.atan2(m.y - b.y, m.x - b.x);
@@ -666,7 +735,7 @@ function dogHit(m) {
   pop(m.x, m.y - 14, 'You clipped the dog! \u2212' + loss, '#d8232a', true);
 }
 function childHit() {
-  state = 'over'; overT = 1.9; target = null; shake = 1; buzz([200, 80, 300]); sfx.horror();
+  overWhy = 'child'; state = 'over'; overT = 1.9; target = null; shake = 1; buzz([200, 80, 300]); sfx.horror();
   shredQ.push({ cols: ['#b00012', '#e0111f', '#7d000c'], n: 130 });
   movers = movers.filter(m => m.type === 'dog'); eng.running = false; engineOff();
 }
@@ -729,7 +798,7 @@ function drawBlower() {
 
   // lady: boots, coat, arms, hat
   const sw = b.moving ? Math.sin(b.walk) * 4 : 0;
-  if (!resting) { ctx.fillStyle = '#2b333d'; ctx.beginPath(); ctx.ellipse(lx - 2 + sw, -5, 4.5, 3, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(lx - 2 - sw, 5, 4.5, 3, 0, 0, TAU); ctx.fill(); }
+  if (!resting && !foot) { ctx.fillStyle = '#2b333d'; ctx.beginPath(); ctx.ellipse(lx - 2 + sw, -5, 4.5, 3, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(lx - 2 - sw, 5, 4.5, 3, 0, 0, TAU); ctx.fill(); }
   // handlebars
   ctx.strokeStyle = '#2b333d'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(-24, -13); ctx.moveTo(-6, 11); ctx.lineTo(-24, 13); ctx.moveTo(-22, -13); ctx.lineTo(-22, 13); ctx.stroke();
@@ -753,6 +822,7 @@ function drawBlower() {
   ctx.save(); ctx.translate(8, 0); ctx.rotate(b.chute); ctx.fillStyle = '#9c1219'; rr(-3, -4.5, 17, 9, 3); ctx.fill(); ctx.restore();
   circ(8, 0, 5.6, '#d8232a'); circ(8, 0, 2.6, '#1b2026');
 
+  if (foot) { ctx.restore(); return; }
   // coat and arms
   const hx = resting ? lx + 6 : -23;
   ctx.strokeStyle = '#1f8a8f'; ctx.lineWidth = 5.5;
@@ -765,6 +835,25 @@ function drawBlower() {
   circ(lx + .5, 0, 7, '#7b3fa0'); ctx.strokeStyle = '#9a5cc0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(lx + .5, 0, 5.4, 0, TAU); ctx.stroke();
   circ(lx + .5, 0, 2.8, '#ffffff');
   ctx.restore();
+}
+function drawCan(x, y) {
+  ctx.fillStyle = 'rgba(29,42,56,.28)'; ctx.beginPath(); ctx.ellipse(x + 1.5, y + 3, 8, 6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#d8232a'; rr(x - 6, y - 7, 12, 14, 2.5); ctx.fill(); ctx.strokeStyle = '#9c1219'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 3, y + 3); ctx.moveTo(x + 3, y - 3); ctx.lineTo(x - 3, y + 3); ctx.stroke();
+  circ(x + 3.5, y - 7.5, 2.2, '#f2b632');
+}
+function drawWalker() {
+  ctx.save(); ctx.translate(foot.x, foot.y); ctx.rotate(foot.a);
+  ctx.fillStyle = 'rgba(29,42,56,.25)'; ctx.beginPath(); ctx.ellipse(-1, 3, 11, 13, 0, 0, TAU); ctx.fill();
+  const sw = foot.moving ? Math.sin(foot.walk) * 4 : 0;
+  ctx.fillStyle = '#2b333d'; ctx.beginPath(); ctx.ellipse(-2 + sw, -5, 4.5, 3, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-2 - sw, 5, 4.5, 3, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1f8a8f'; ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 13, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.ellipse(1, 0, 5.5, 8.5, 0, 0, TAU); ctx.fill();
+  circ(4, -12, 2.8, '#f2b632'); circ(4, 12, 2.8, '#f2b632');
+  circ(-3, -6, 2.6, '#d9dee4'); circ(-3, 6, 2.6, '#d9dee4'); circ(-6, 0, 3, '#d9dee4');
+  circ(.5, 0, 7, '#7b3fa0'); circ(.5, 0, 2.8, '#ffffff');
+  ctx.restore();
+  if (foot.carry) drawCan(foot.x + Math.cos(foot.a + 1.2) * 16, foot.y + Math.sin(foot.a + 1.2) * 16);
 }
 function render() {
   const cw = cvs.width, ch = cvs.height;
@@ -779,6 +868,10 @@ function render() {
   ctx.drawImage(snowC, 0, 0, W, H);
   for (const o of toys) drawToy(o);
   for (const o of rocks) drawRock(o);
+  if (can && !(foot && foot.carry)) {
+    drawCan(can.x, can.y);
+    if (fuel < 30) { ctx.strokeStyle = `rgba(242,182,50,${.6 + Math.sin(t * 7) * .35})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(can.x, can.y, 16 + Math.sin(t * 7) * 2.5, 0, TAU); ctx.stroke(); }
+  }
 
   if (target && state === 'play' && !rest) {
     ctx.strokeStyle = 'rgba(242,182,50,.95)'; ctx.lineWidth = 2; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -t * 30;
@@ -786,12 +879,13 @@ function render() {
     ctx.beginPath(); ctx.arc(target.x, target.y, 9 + Math.sin(t * 6) * 1.5, 0, TAU); ctx.stroke();
   }
   drawBlower();
+  if (foot) drawWalker();
   for (const s of smoke) { ctx.globalAlpha = clamp(s.life, 0, 1) * (s.steam ? .7 : .5); circ(s.x, s.y, s.r, s.dark ? '#2b333d' : s.steam ? '#ffffff' : '#c2ccd6'); }
   ctx.globalAlpha = 1;
   for (const p of parts) { const q = 1 + p.z / 45; circ(p.x, p.y - p.z * .35, p.r * q, p.col); }
   ctx.drawImage(bankC, 0, 0, W, H);
   for (const m of movers) {
-    if (m.type !== 'dog') { ctx.strokeStyle = `rgba(216,35,42,${.45 + Math.sin(t * 8) * .3})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(m.x, m.y, 15 + Math.sin(t * 8) * 2, 0, TAU); ctx.stroke(); }
+    if (m.type !== 'dog' && (m.type !== 'wolf' || m.charging)) { ctx.strokeStyle = `rgba(216,35,42,${.45 + Math.sin(t * 8) * .3})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(m.x, m.y, 15 + Math.sin(t * 8) * 2, 0, TAU); ctx.stroke(); }
     if (m.type === 'sled' && m.wait > 0) { ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + Math.cos(m.a) * 900, m.y + Math.sin(m.a) * 900); ctx.stroke(); ctx.setLineDash([]); }
     ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a);
     ctx.fillStyle = 'rgba(29,42,56,.25)'; ctx.beginPath(); ctx.ellipse(-1, 2.5, m.type === 'sled' ? 10 : 7, 6, 0, 0, TAU); ctx.fill();
@@ -806,11 +900,16 @@ function render() {
       ctx.fillStyle = m.suit; ctx.beginPath(); ctx.ellipse(-1, 0, 4.2, 5.4, 0, 0, TAU); ctx.fill();
       circ(3.5, -3, 1.6, '#2b333d'); circ(3.5, 3, 1.6, '#2b333d'); circ(-1, 0, 3.8, '#ffd23f'); circ(-1, 0, 1.5, '#ffffff');
     } else {
-      const wag = Math.sin(t * 22) * 2.5, leg = Math.sin(m.walk * .8) * 2;
-      ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-11, wag); ctx.moveTo(4 + leg, -3); ctx.lineTo(5 + leg, -5.5); ctx.moveTo(4 - leg, 3); ctx.lineTo(5 - leg, 5.5); ctx.moveTo(-4 - leg, -3); ctx.lineTo(-5 - leg, -5.5); ctx.moveTo(-4 + leg, 3); ctx.lineTo(-5 + leg, 5.5); ctx.stroke();
-      ctx.fillStyle = '#a8672e'; ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 3.8, 0, 0, TAU); ctx.fill();
-      circ(7.5, 0, 3.6, '#a8672e'); circ(6.5, -3.4, 1.9, '#5c3716'); circ(6.5, 3.4, 1.9, '#5c3716'); circ(10.8, 0, 1.2, '#1d2a38');
+      const wolf = m.type === 'wolf', fur = wolf ? (m.hit ? '#eac3b6' : '#8b949e') : '#a8672e', dark = wolf ? '#4d555e' : '#5c3716';
+      if (wolf) ctx.scale(1.5, 1.5);
+      const wag = wolf ? Math.sin(t * 5) : Math.sin(t * 22) * 2.5, leg = Math.sin(m.walk * .8) * 2;
+      ctx.strokeStyle = dark; ctx.lineWidth = wolf ? 2.6 : 1.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-11, wag); ctx.stroke(); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(4 + leg, -3); ctx.lineTo(5 + leg, -5.5); ctx.moveTo(4 - leg, 3); ctx.lineTo(5 - leg, 5.5); ctx.moveTo(-4 - leg, -3); ctx.lineTo(-5 - leg, -5.5); ctx.moveTo(-4 + leg, 3); ctx.lineTo(-5 + leg, 5.5); ctx.stroke();
+      ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 3.8, 0, 0, TAU); ctx.fill();
+      circ(7.5, 0, 3.6, fur);
+      if (wolf) { ctx.fillStyle = dark; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(5, k * 2); ctx.lineTo(4.5, k * 5.6); ctx.lineTo(7.8, k * 3.2); ctx.fill(); } circ(9.2, -1.5, .7, '#ffd23f'); circ(9.2, 1.5, .7, '#ffd23f'); circ(11.2, 0, 1.3, '#1d2a38'); }
+      else { circ(6.5, -3.4, 1.9, dark); circ(6.5, 3.4, 1.9, dark); circ(10.8, 0, 1.2, '#1d2a38'); }
     }
     ctx.restore();
   }
@@ -845,7 +944,8 @@ function hud() {
   if (e !== lastE) { $('energyFill').style.width = e + '%'; $('energyFill').classList.toggle('low', e < 25); lastE = e; }
   if (c !== lastC) { $('clearFill').style.width = c + '%'; lastC = c; }
   if (s !== lastS) { $('score').textContent = s.toLocaleString(); lastS = s; }
-  $('breakBtn').disabled = state !== 'play' || !!rest || energy > 92;
+  if (can) { const f = Math.round(fuel); $('fuelFill').style.width = f + '%'; $('fuelFill').classList.toggle('low', f < 25); }
+  $('breakBtn').disabled = state !== 'play' || !!rest || !!foot || energy > 92;
 }
 function show(id) { for (const o of ['menu', 'starter', 'repair', 'paused', 'done', 'over']) $(o).hidden = o !== id; }
 function syncMute() { const l = muted ? 'Sound off' : 'Sound on'; $('muteBtn1').textContent = l; $('muteBtn2').textContent = l; }
@@ -874,6 +974,9 @@ function openStarter(warm) {
   state = 'start'; eng.warm = warm; eng.ign = warm; eng.choke = false; eng.prime = 0; eng.tries = 0; eng.flood = false; eng.running = false; eng.chokeT = 0;
   $('startTitle').textContent = warm ? 'Start her up again' : 'Start the engine';
   say(warm ? 'Pin is in. She is still warm, so no choke this time.' : pick(['Minus eight and the engine is stone cold. Follow the steps.', 'Cold morning. She never starts on the first pull.']));
+  const tip = { 2: 'New today: a garden path to clear as well.', 3: 'New today: a bigger plot, and a child may wander by. Never hit a child.', 4: 'New today: children on sleds, and a dog. The dog only costs you points.',
+    5: 'New today: fuel runs down, so drive up to the red can to refill. And if a wolf turns up, keep moving. Stand still and it eats you. Run it over for a big bonus.' }[day];
+  if (tip && !warm) say(tip);
   syncStarter(); show('starter');
 }
 function pull(strong) {
@@ -962,7 +1065,7 @@ $('boltBtn').addEventListener('click', () => {
 /* ---------- flow ---------- */
 let wakeLock = null;
 function startDay() {
-  $('hud').hidden = false; $('dayLbl').textContent = 'Day ' + day;
+  $('hud').hidden = false; $('dayLbl').textContent = 'Day ' + day; $('fuelRow').hidden = day < 5;
   buildLevel(); lastE = lastC = lastS = -1; hud();
   openStarter(false);
 }
@@ -1020,6 +1123,8 @@ function frame(now) {
     if (state === 'over' && overT > 0 && (overT -= dt) <= 0) {
       const sc = Math.floor(score); if (sc > best) { best = sc; save(); }
       $('oScore').textContent = sc.toLocaleString(); $('oBest').textContent = best.toLocaleString(); $('oDay').textContent = day;
+      $('overTitle').textContent = overWhy === 'wolf' ? 'The wolf got you.' : 'Oh no. Game over.';
+      $('overMsg').textContent = overWhy === 'wolf' ? 'It waited until you stood still. When a wolf is around, keep moving, or run it over.' : 'You hit a child. There is no coming back from that. Next time, stop and let them pass.';
       show('over');
     }
   }
