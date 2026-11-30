@@ -1,24 +1,23 @@
-name: Publish Snow Lines
+name: Publish to GitHub Pages
 
 on:
   push:
     branches:
-      - ccr-c8b52221-xjwkov
-      - cursor/snow-lines-android-76bb
+      - pages
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
-  group: snow-lines
+  group: pages
   cancel-in-progress: true
 
 jobs:
-  pages:
-    name: GitHub Pages
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -26,36 +25,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Upload the game
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: snow
-      - name: Deploy
-        id: deployment
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-      - name: Note when Pages is unavailable
-        if: steps.deployment.outcome == 'failure'
-        run: |
-          echo "::warning::GitHub Pages did not publish (the deploy API returned 404, which means Pages is not enabled for this private repository). GitHub Free cannot turn Pages on unless the repository is public. Do not make it public. The Phone download job is how to play. On GitHub Pro, Team, or Enterprise: Settings, Pages, Build and deployment, Source GitHub Actions, then re-run this workflow."
 
-  release:
-    name: Phone download
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Pack the game
-        run: |
-          cp snow/index.html SnowLines.html
-          (cd snow && zip -r -X ../SnowLines.zip .)
-      - name: Update the snow-lines release
+      - name: Enable GitHub Pages
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view snow-lines >/dev/null 2>&1; then
-            gh release create snow-lines --title "Snow Lines" --notes-file .github/snow-lines-release.md
-          else
-            gh release edit snow-lines --title "Snow Lines" --notes-file .github/snow-lines-release.md
-          fi
-          gh release upload snow-lines SnowLines.html SnowLines.zip --clobber
+          gh api --method POST "repos/${{ github.repository }}/pages" -f build_type=workflow \
+            || gh api --method PUT "repos/${{ github.repository }}/pages" -f build_type=workflow
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/snow
+          cp index.html _site/index.html
+          cp -a snow/. _site/snow/
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

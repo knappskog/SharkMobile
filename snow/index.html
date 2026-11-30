@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Snow Lines">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
+<link rel="apple-touch-icon" href="icon-192.png" sizes="192x192">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
@@ -224,7 +225,7 @@ ol.steps li.done::after { content: " \2713"; }
       <button class="ghost" id="muteBtn1">Sound on</button>
     </div>
     <p class="hint" id="bestLine">Best: 0</p>
-    <p class="hint" id="installHint" hidden>Full screen: Chrome menu, then Add to Home screen.</p>
+    <p class="hint" id="installHint" hidden>Add to Home Screen for full screen.</p>
   </div>
 </div>
 
@@ -350,7 +351,7 @@ function save() { try { localStorage.setItem('snowlines.best', best); localStora
 let ac = null, noiseBuf = null, engN = null, engKey = '';
 function audio() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
-  if (ac && ac.state === 'suspended') ac.resume();
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
 }
 function tone(f0, f1, dur, type = 'sine', vol = .2, delay = 0) {
   if (!ac || muted) return;
@@ -1175,7 +1176,11 @@ function frame(now) {
 }
 syncMute(); toMenu();
 const install = $('installHint');
-if (install && location.protocol === 'https:' && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) install.hidden = false;
+if (install && location.protocol === 'https:' && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  install.textContent = ios ? 'Full screen: tap Share, then Add to Home Screen.' : 'Full screen: Chrome menu, then Add to Home screen.';
+  install.hidden = false;
+}
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
