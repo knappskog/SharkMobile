@@ -55,6 +55,7 @@ button:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: var(--snow); border-bottom: 2px solid var(--ice);
 }
+html.has-staging #hud { top: 28px; }
 .meters { flex: 1 1 0; min-width: 0; display: grid; gap: 5px; }
 .meter { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
 .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 800; }
@@ -478,7 +479,7 @@ const FONT = "'Fredoka', 'Trebuchet MS', sans-serif";
 /* ---------- world: short side of the driveway is 300 units ---------- */
 const R = 2, CS = 4, M = 12, CUT = 46;       // snow canvas px per unit, grid cell, snowbank margin, cutting width
 let dpr = 1, S = 1, W = 300, H = 560, offX = 0, offY = 0, camS = 1, camOX = 0, camOY = 0;
-const ZOOM = 2.15;
+const ZOOM = 1.8;
 function placeCamera() {
   const f = fieldRect();
   camS = S * ZOOM;
@@ -492,8 +493,8 @@ function viewSize() {
 }
 function fieldRect() {
   const hud = $('hud'), v = viewSize();
-  const bar = hud.hidden ? 0 : hud.getBoundingClientRect().height;
-  const sky = Math.max(118, v.h * .22);
+  const bar = hud.hidden ? 0 : hud.getBoundingClientRect().bottom;
+  const sky = Math.max(96, v.h * .16);
   const top = bar + sky;
   return { x: 0, y: top, w: v.w, h: Math.max(160, v.h - top) };
 }
@@ -694,21 +695,36 @@ function snowAt(x, y) {
 }
 
 /* ---------- input ---------- */
-function toWorld(e) {
+let steer = null;
+function toWorldXY(clientX, clientY) {
   const r = cvs.getBoundingClientRect();
-  const x = (e.clientX - r.left) * (cvs.width / dpr) / r.width;
-  const y = (e.clientY - r.top) * (cvs.height / dpr) / r.height;
+  const x = (clientX - r.left) * (cvs.width / dpr) / r.width;
+  const y = (clientY - r.top) * (cvs.height / dpr) / r.height;
+  placeCamera();
   return { x: (x - camOX) / camS, y: (y - camOY) / camS };
 }
+function toWorld(e) { return toWorldXY(e.clientX, e.clientY); }
 cvs.addEventListener('pointerdown', e => {
   if (state !== 'play' || paused) return;
+  if (e.button != null && e.button !== 0) return;
   audio(); e.preventDefault();
   if (rest && !rest.forced && energy > 30) endRest();
-  target = toWorld(e); try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+  steer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  target = toWorld(e);
+  try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
 });
-cvs.addEventListener('pointermove', e => { if (target) target = toWorld(e); });
-const drop = () => { target = null; };
-cvs.addEventListener('pointerup', drop); cvs.addEventListener('pointercancel', drop);
+cvs.addEventListener('pointermove', e => {
+  if (!steer || e.pointerId !== steer.id) return;
+  steer.x = e.clientX; steer.y = e.clientY;
+  target = toWorld(e);
+});
+const drop = e => {
+  if (!steer) return;
+  if (e && e.pointerId != null && e.pointerId !== steer.id) return;
+  steer = null; target = null;
+};
+cvs.addEventListener('pointerup', drop);
+cvs.addEventListener('pointercancel', drop);
 window.addEventListener('pointerup', drop);
 window.addEventListener('pointercancel', drop);
 window.addEventListener('contextmenu', e => e.preventDefault());
@@ -998,14 +1014,14 @@ function drawBlower() {
   if (window.SnowSprites && !SnowSprites.ready) SnowSprites.boot();
   if (!SnowSprites.ready) return;
   ctx.save(); ctx.translate(b.x, b.y);
-  const face = Math.cos(b.a) < 0 ? -1 : 1;
-  ctx.scale(face, 1);
+  if (eng.running) ctx.translate(Math.sin(t * (b.loaded ? 90 : 64)) * .35, Math.cos(t * 58) * .35);
+  ctx.rotate(b.a);
   const fr = 1 + (Math.floor(Math.abs(b.walk) * 1.6) % 4);
   const img = rest ? SnowSprites.sit : (energy < 24 && Math.sin(t * 1.7) > .86 ? SnowSprites.wipe : energy < 30 ? SnowSprites.tired : b.moving ? SnowSprites.lady[fr] : SnowSprites.lady[0]);
-  ctx.drawImage(img, -98, -96, 92, 104);
-  ctx.drawImage(SnowSprites.blower[Math.floor(Math.abs(b.spin)) % 4], -6, -58, 96, 74);
+  ctx.drawImage(img, -108, -46, 80, 92);
+  ctx.drawImage(SnowSprites.blower[Math.floor(Math.abs(b.spin)) % 4], -6, -34, 84, 64);
   if ((energy < 36 || rest) && eng.running) {
-    ctx.globalAlpha = .55; circ(face > 0 ? -22 : -22, -62 - (t * 6 % 8), 2.4, '#fff'); ctx.globalAlpha = 1;
+    ctx.globalAlpha = .55; circ(-78, -18 - (t * 6 % 8), 2.6, '#fff'); ctx.globalAlpha = 1;
   }
   ctx.restore();
   if (b.loaded && eng.running && parts.length < 140) {
@@ -1021,10 +1037,9 @@ function drawCan(x, y) {
 }
 function drawWalker() {
   if (!SnowSprites.ready) return;
-  ctx.save(); ctx.translate(foot.x, foot.y);
-  ctx.scale(Math.cos(foot.a) < 0 ? -1 : 1, 1);
+  ctx.save(); ctx.translate(foot.x, foot.y); ctx.rotate(foot.a);
   const fr = 1 + (Math.floor(Math.abs(foot.walk) * 1.6) % 4);
-  ctx.drawImage(foot.moving ? SnowSprites.lady[fr] : SnowSprites.lady[0], -40, -88, 84, 96);
+  ctx.drawImage(foot.moving ? SnowSprites.lady[fr] : SnowSprites.lady[0], -40, -70, 74, 86);
   ctx.restore();
   if (foot.carry) drawCan(foot.x + Math.cos(foot.a + 1.2) * 18, foot.y + Math.sin(foot.a + 1.2) * 18);
 }
@@ -1087,18 +1102,6 @@ function render() {
   ctx.drawImage(groundC, 0, 0, W, H);
   ctx.drawImage(shadowC, 0, 14, W, H);
   ctx.drawImage(snowC, 0, 0, W, H);
-  {
-    const f = fieldRect();
-    const x0 = (f.x - camOX) / camS, y0 = (f.y - camOY) / camS;
-    const x1 = (f.x + f.w - camOX) / camS, y1 = (f.y + f.h - camOY) / camS;
-    const span = Math.max(40, y1 - y0);
-    paintHouse(ctx, x0 - 4, y0 + 6, 34, 22, '#9c1219');
-    paintHouse(ctx, x1 - 30, y0 + 10, 32, 20, '#1f6a52');
-    paintFir(ctx, x0 + 18, y0 + span * .42, 14);
-    paintFir(ctx, x1 - 16, y0 + span * .48, 13);
-    paintFir(ctx, x0 + 14, y1 - 22, 16);
-    paintFir(ctx, x1 - 14, y1 - 30, 15);
-  }
   for (const p of prints) { ctx.globalAlpha = clamp(p.life, 0, .5); ctx.fillStyle = '#7f96ad'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 3.4, 1.7, 0, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
   for (const o of toys) drawToy(o);
@@ -1439,6 +1442,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.033, (now - last) / 1000); last = now;
   if (!paused) {
+    if (steer && state === 'play') target = toWorldXY(steer.x, steer.y);
     if (state === 'play') update(dt); else t += dt;
     if (state === 'start' && eng.running && eng.choke) {
       eng.chokeT += dt; if (Math.random() < dt * 4) enginePuff(1, true);
@@ -1460,6 +1464,21 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 syncMute(); toMenu();
+window.__snow = {
+  get() {
+    return {
+      x: b.x, y: b.y, a: b.a, cleared, total, score: Math.floor(score), energy,
+      state, day, paused, moving: !!(b && b.moving), W, H, rest: !!rest
+    };
+  },
+  toScreen(wx, wy) {
+    placeCamera();
+    const r = cvs.getBoundingClientRect();
+    const sx = r.width / (cvs.width / dpr);
+    const sy = r.height / (cvs.height / dpr);
+    return { x: r.left + (camOX + wx * camS) * sx, y: r.top + (camOY + wy * camS) * sy };
+  }
+};
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('../sw.js').catch(() => {});
 }
@@ -1475,6 +1494,7 @@ fetch('version.json').then(r => r.ok ? r.json() : null).then(d => {
   el.textContent = (staging ? 'STAGING · ' : '') + d.version;
   el.hidden = false;
   if (staging && !document.getElementById('stagingBanner')) {
+    document.documentElement.classList.add('has-staging');
     const bar = document.createElement('div');
     bar.id = 'stagingBanner';
     bar.textContent = 'Staging preview';
