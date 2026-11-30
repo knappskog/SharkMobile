@@ -679,7 +679,7 @@ function walk(bar) {
       const ac = ctx();
       if (!ac) return;
       if (!A.ready) {
-        A.ready = Promise.all(['bark1', 'bark2', 'bark3', 'bark4', 'bark_yard', 'whine', 'kids_play', 'kids_shout'].map(loadOne));
+        A.ready = Promise.all(['bark1', 'bark2', 'bark3', 'bark4', 'bark_yard', 'whine', 'kids_giggle1', 'kids_giggle2', 'kids_giggle3', 'kids_giggle4'].map(loadOne));
       }
       startMusic();
       applyMix();
@@ -803,12 +803,12 @@ function walk(bar) {
         airy(2400 + Math.random() * 1200, 0.09, 0.07 * (0.7 + Math.random() * 0.6), 0.8);
       },
       child() {
-        const buf = Math.random() < 0.35 ? A.samples.kids_shout : A.samples.kids_play;
-        if (!playBuf(buf, 0.85, 0.96 + Math.random() * 0.08)) {
-          tone(520, 740, 0.12, 'sine', 0.1);
-          tone(640, 480, 0.14, 'triangle', 0.08, 0.13);
-          tone(700, 860, 0.1, 'sine', 0.07, 0.26);
-        }
+        if (!gate('kids', 8)) return;
+        const names = ['kids_giggle1', 'kids_giggle2', 'kids_giggle3', 'kids_giggle4'];
+        let i = Math.floor(Math.random() * names.length);
+        if (names[i] === A.lastKid) i = (i + 1) % names.length;
+        A.lastKid = names[i];
+        playBuf(A.samples[names[i]], 0.1, 0.96 + Math.random() * 0.08);
       },
       horror() { tone(196, 70, 0.7, 'sawtooth', 0.12); noise(0.3, 0.12, 600); },
       bark() {
