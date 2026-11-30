@@ -32,7 +32,12 @@ jobs:
           path: snow
       - name: Deploy
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Note when Pages is unavailable
+        if: steps.deployment.outcome == 'failure'
+        run: |
+          echo "::warning::GitHub Pages did not publish (the deploy API returned 404, which means Pages is not enabled for this private repository). GitHub Free cannot turn Pages on unless the repository is public. Do not make it public. The Phone download job is how to play. On GitHub Pro, Team, or Enterprise: Settings, Pages, Build and deployment, Source GitHub Actions, then re-run this workflow."
 
   release:
     name: Phone download

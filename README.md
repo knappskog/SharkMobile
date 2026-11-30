@@ -27,15 +27,8 @@ Works in portrait or landscape. Hold a finger on the driveway to steer.
 
 The game is the single page in `snow/`. Nothing to compile.
 
-The publish workflow (`.github/workflows/snow-lines.yml`) runs when this branch is pushed, and again after the pull request merges. It does two things:
+The publish workflow (`.github/workflows/snow-lines.yml`) runs on this branch and again after the pull request merges.
 
-1. **GitHub Pages**, so Chrome can open a link. The repository stays private. GitHub still publishes the page on the public internet; that is how Pages works, and this game has no private data in it. Private repositories can use Pages on GitHub Pro, Team, or Enterprise. GitHub Free only allows Pages for a public repository, so that job fails on the Free plan. Do not make this repository public to get around that.
-2. **A release named Snow Lines** (`snow-lines`) with `SnowLines.html`. This works on a private repository without Pages. It needs Actions allowed to write, which is the default unless the repository is set to read-only workflow tokens.
+**Play it from the release.** That already works, and the repository stays private. On the phone, in Chrome, sign in to GitHub and open the [Snow Lines release](https://github.com/knappskog/SharkMobile/releases/tag/snow-lines). Download `SnowLines.html` and open that download in Chrome. It is a web page, not an APK, so Android does not need an unknown-sources install.
 
-**If the Pages job is green**, on the phone open:
-
-https://knappskog.github.io/sharkmobile/
-
-Then Chrome menu → **Add to Home screen**. Launch Snow Lines from the home screen after that.
-
-**If the Pages job failed**, on the phone, in Chrome, sign in to GitHub and open the [Snow Lines release](https://github.com/knappskog/SharkMobile/releases/tag/snow-lines). Download `SnowLines.html` and open that download in Chrome. It is a web page, not an APK, so Android does not need an unknown-sources install.
+**GitHub Pages did not publish.** The deploy API returned 404: Pages is not enabled for this private repository. GitHub Free cannot enable Pages unless the repository is public. Do not make it public. On GitHub Pro, Team, or Enterprise, set Settings → Pages → Source to GitHub Actions and re-run **Publish Snow Lines**. The URL would then be https://knappskog.github.io/sharkmobile/ (the page is public even though the repo is private; that is how Pages works). Chrome menu → **Add to Home screen** installs it full screen.
