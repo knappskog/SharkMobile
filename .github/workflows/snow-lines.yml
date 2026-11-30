@@ -36,9 +36,11 @@ jobs:
 
       - name: Assemble the site
         run: |
-          mkdir -p _site/snow
-          cp index.html _site/index.html
+          mkdir -p _site/snow _site/deep-bite
+          cp index.html manifest.json sw.js icon-180.png icon-192.png icon-512.png _site/
           cp -a snow/. _site/snow/
+          cp -a deep-bite/. _site/deep-bite/
+          rm -f _site/snow/sw.js _site/snow/manifest.json
 
       - name: Upload
         uses: actions/upload-pages-artifact@v3

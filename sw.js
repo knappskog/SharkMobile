@@ -1,5 +1,15 @@
-const CACHE = 'snow-lines-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'sharkmobile-v1';
+const ASSETS = [
+  './index.html',
+  './manifest.json',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png',
+  './deep-bite/index.html',
+  './deep-bite/card.png',
+  './snow/index.html',
+  './snow/card.png'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

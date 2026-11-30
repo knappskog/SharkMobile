@@ -9,11 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Snow Lines">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
-<link rel="apple-touch-icon" href="icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-title" content="SharkMobile">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
@@ -112,6 +111,7 @@ ul.rules li::before { content: ""; width: 12px; height: 12px; border-radius: 3px
   min-height: 54px; padding: 0 16px; border-radius: 14px; cursor: pointer;
   background: #fff; border: 2px solid var(--ice); font: 800 15px var(--font-body);
 }
+a.ghost { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
 .hint { font-size: 13px; color: var(--ink-soft); text-align: center; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stat { padding: 9px 12px; border-radius: 12px; background: #fff; display: flex; flex-direction: column; gap: 1px; }
@@ -223,9 +223,9 @@ ol.steps li.done::after { content: " \2713"; }
     <div class="row">
       <button class="go" id="startBtn">Open the shed</button>
       <button class="ghost" id="muteBtn1">Sound on</button>
+      <a class="ghost" href="../">Games</a>
     </div>
     <p class="hint" id="bestLine">Best: 0</p>
-    <p class="hint" id="installHint" hidden>Add to Home Screen for full screen.</p>
   </div>
 </div>
 
@@ -271,6 +271,7 @@ ol.steps li.done::after { content: " \2713"; }
       <button class="go" id="resumeBtn">Carry on</button>
       <button class="ghost" id="muteBtn2">Sound on</button>
       <button class="ghost" id="quitBtn">Quit</button>
+      <a class="ghost" href="../">Games</a>
     </div>
   </div>
 </div>
@@ -287,7 +288,7 @@ ol.steps li.done::after { content: " \2713"; }
       <div class="stat"><span class="lbl">Toys shredded</span><b id="dToys">0</b></div>
       <div class="stat"><span class="lbl">Rocks hit</span><b id="dRocks">0</b></div>
     </div>
-    <div class="row"><button class="go" id="nextBtn">Next morning</button></div>
+    <div class="row"><button class="go" id="nextBtn">Next morning</button><a class="ghost" href="../">Games</a></div>
   </div>
 </div>
 
@@ -300,7 +301,7 @@ ol.steps li.done::after { content: " \2713"; }
       <div class="stat"><span class="lbl">Best</span><b id="oBest">0</b></div>
       <div class="stat"><span class="lbl">Reached day</span><b id="oDay">1</b></div>
     </div>
-    <div class="row"><button class="go" id="againBtn">Start over</button></div>
+    <div class="row"><button class="go" id="againBtn">Start over</button><a class="ghost" href="../">Games</a></div>
   </div>
 </div>
 
@@ -1175,14 +1176,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 syncMute(); toMenu();
-const install = $('installHint');
-if (install && location.protocol === 'https:' && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) {
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  install.textContent = ios ? 'Full screen: tap Share, then Add to Home Screen.' : 'Full screen: Chrome menu, then Add to Home screen.';
-  install.hidden = false;
-}
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('../sw.js').catch(() => {});
 }
 requestAnimationFrame(frame);
 })();
