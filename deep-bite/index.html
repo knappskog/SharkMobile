@@ -953,8 +953,16 @@ requestAnimationFrame(frame);
 fetch('version.json').then(r => r.ok ? r.json() : null).then(d => {
   const el = document.getElementById('build');
   if (!el || !d || !d.version) return;
-  el.textContent = d.version;
+  const staging = location.pathname.indexOf('/staging/') !== -1 || /\/staging$/.test(location.pathname);
+  el.textContent = (staging ? 'STAGING · ' : '') + d.version;
   el.hidden = false;
+  if (staging && !document.getElementById('stagingBanner')) {
+    const bar = document.createElement('div');
+    bar.id = 'stagingBanner';
+    bar.textContent = 'Staging preview';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:30;text-align:center;font:800 12px/28px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1d2a38;background:#f2b632;box-shadow:0 2px 0 #c98f14');
+    document.body.prepend(bar);
+  }
 }).catch(() => {});
 </script>
 </body>
