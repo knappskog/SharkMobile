@@ -141,15 +141,23 @@ ol.steps { margin: 0; padding-left: 24px; display: grid; gap: 5px; font-size: 15
 ol.steps li.done { color: var(--pine); font-weight: 800; }
 ol.steps li.done::after { content: " \2713"; }
 
-.boltwrap { display: flex; align-items: center; gap: 16px; }
-.bolt {
-  flex: 0 0 auto; width: 104px; height: 104px; border: 0; cursor: pointer; background: #aeb9c5;
-  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); transition: transform .12s;
-  display: flex; align-items: center; justify-content: center;
+.bench {
+  position: relative; display: block; width: 100%; height: 190px; border: 0; border-radius: 16px; cursor: pointer; overflow: hidden;
+  background: var(--red); box-shadow: inset 0 -6px 0 var(--red-deep), inset 0 3px 0 rgba(255,255,255,.25);
 }
-.bolt i { width: 54%; height: 10px; border-radius: 5px; background: var(--steel); }
-.boltwrap .bar { flex: 1 1 0; height: 16px; border-radius: 8px; }
-.boltwrap .bar i { width: 0; background: var(--red); }
+.bolt {
+  position: absolute; left: 70px; top: 92px; width: 60px; height: 60px; background: #7d8894;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); transition: transform .14s;
+  transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center;
+}
+.bolt i { width: 50%; height: 7px; border-radius: 4px; background: var(--steel); }
+.wrench { position: absolute; left: 70px; top: 92px; width: 0; height: 0; transform: rotate(-24deg); transition: transform .3s ease-out; }
+.wrench.turn { transform: rotate(24deg); transition: transform .13s ease-in; }
+.whead { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; box-sizing: border-box; border: 14px solid #dfe6ee; border-radius: 50%; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.whandle { position: absolute; left: 38px; top: -12px; width: 190px; height: 24px; border-radius: 12px; background: #dfe6ee; box-shadow: 0 4px 0 rgba(0,0,0,.3), inset 0 -5px 0 #aeb9c5; }
+.benchhint { position: absolute; right: 14px; top: 12px; color: rgba(255,255,255,.75); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.pinbar { height: 16px; border-radius: 8px; }
+.pinbar i { width: 0; background: var(--red); }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .card { padding: 14px 16px; gap: 9px; }
@@ -158,6 +166,8 @@ ol.steps li.done::after { content: " \2713"; }
   h1 { font-size: 38px; }
   ul.rules { font-size: 14px; gap: 4px; }
   .sw, .bulb { min-height: 60px; }
+  .bench { height: 150px; }
+  .bolt, .wrench { top: 74px; }
 }
 @media (prefers-reduced-motion: reduce) { .engine.running, .engine.shake { animation: none; } }
 </style>
@@ -177,13 +187,13 @@ ol.steps li.done::after { content: " \2713"; }
 <div class="overlay" id="menu">
   <div class="card">
     <h1>Snow <span>Lines</span></h1>
-    <p class="tag">It snowed all night. The red snowblower is in the shed, and the driveway will not clear itself.</p>
+    <p class="tag">It snowed all night and your driveway is buried. Time to get the red snowblower out of the shed.</p>
     <ul class="rules">
-      <li class="r-eng"><span><b>Start the engine</b> first. Ignition, choke, primer, then pull the cord. It rarely starts on the first pull.</span></li>
-      <li class="r-line"><span><b>Hold your finger</b> where you want to go. Long straight lines score up to 5 times more.</span></li>
-      <li class="r-toy"><span><b>Toys</b> the kids left out get shredded and sprayed across the snow.</span></li>
-      <li class="r-rock"><span><b>Rocks</b> break the shear pin. You fix it and start the engine again.</span></li>
-      <li class="r-rest"><span><b>Take a coffee break</b> before she runs out of puff.</span></li>
+      <li class="r-eng"><span><b>Wake the engine.</b> Ignition, choke, primer, then yank the cord. It is cold, so give it a few pulls.</span></li>
+      <li class="r-line"><span><b>Hold your finger</b> where you want to walk. Keep your lines long and straight and your points multiply.</span></li>
+      <li class="r-toy"><span><b>The kids left toys</b> out in the snow. Run one over and see what happens.</span></li>
+      <li class="r-rock"><span><b>Steer around rocks.</b> Hit one and you will be out with the wrench.</span></li>
+      <li class="r-rest"><span><b>Have a coffee</b> when you get tired. You have earned it.</span></li>
     </ul>
     <div class="row">
       <button class="go" id="startBtn">Open the shed</button>
@@ -218,11 +228,13 @@ ol.steps li.done::after { content: " \2713"; }
 <div class="overlay" id="repair" hidden>
   <div class="card">
     <h2>Clonk! That was a rock.</h2>
-    <p>The shear pin snapped and the engine died. Fit a new pin: tap the bolt until it is tight.</p>
-    <div class="boltwrap">
-      <button class="bolt" id="boltBtn" aria-label="Tighten bolt"><i></i></button>
-      <div class="bar"><i id="boltFill"></i></div>
-    </div>
+    <p>The shear pin snapped and the engine died. A new pin is in. Tap the wrench to tighten the bolt.</p>
+    <button class="bench" id="boltBtn" aria-label="Turn the wrench">
+      <span class="bolt" id="boltHex"><i></i></span>
+      <span class="wrench" id="wrench"><i class="whandle"></i><i class="whead"></i></span>
+      <span class="benchhint">Tap to turn</span>
+    </button>
+    <div class="bar pinbar"><i id="boltFill"></i></div>
   </div>
 </div>
 
@@ -832,10 +844,11 @@ $('primeBtn').addEventListener('click', () => { if (eng.running) return; eng.pri
 
 /* ---------- repair ---------- */
 let bolt = 0;
-function syncBolt() { $('boltBtn').style.transform = `rotate(${bolt * 30}deg)`; $('boltFill').style.width = (bolt / 6 * 100) + '%'; }
+function syncBolt() { $('boltHex').style.transform = `translate(-50%, -50%) rotate(${bolt * 48}deg)`; $('boltFill').style.width = (bolt / 6 * 100) + '%'; }
 $('boltBtn').addEventListener('click', () => {
   if (bolt >= 6) return;
   bolt++; sfx.ratchet(); buzz(15); syncBolt();
+  const w = $('wrench'); w.classList.add('turn'); setTimeout(() => w.classList.remove('turn'), 150);
   if (bolt === 6) { sfx.fixed(); setTimeout(() => { if (state === 'repair') openStarter(true); }, 600); }
 });
 
