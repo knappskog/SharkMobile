@@ -1,0 +1,91 @@
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches:
+      - pages
+      - staging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout live branch
+        uses: actions/checkout@v4
+        with:
+          ref: pages
+          path: src-pages
+
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          path: src-staging
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/staging
+          cp src-pages/index.html src-pages/manifest.json src-pages/sw.js src-pages/icon-180.png src-pages/icon-192.png src-pages/icon-512.png _site/
+          cp -a src-pages/snow _site/snow
+          cp -a src-pages/deep-bite _site/deep-bite
+          rm -f _site/snow/sw.js _site/snow/manifest.json
+          cp src-staging/index.html src-staging/manifest.json src-staging/sw.js src-staging/icon-180.png src-staging/icon-192.png src-staging/icon-512.png _site/staging/
+          cp -a src-staging/snow _site/staging/snow
+          cp -a src-staging/deep-bite _site/staging/deep-bite
+          rm -f _site/staging/snow/sw.js _site/staging/snow/manifest.json
+          python3 - << 'PY'
+          from pathlib import Path
+          needle = "<head>"
+          tag = '<head>\n<meta name="robots" content="noindex, nofollow">\n'
+          for html in Path("_site/staging").rglob("*.html"):
+              text = html.read_text(encoding="utf-8")
+              if 'name="robots"' not in text and needle in text:
+                  html.write_text(text.replace(needle, tag, 1), encoding="utf-8")
+          PY
+
+      - name: Stamp version
+        run: |
+          when=$(TZ=Europe/Oslo date '+%Y-%m-%d %H:%M %Z')
+          live_sha=$(git -C src-pages rev-parse --short=7 HEAD)
+          stage_sha=$(git -C src-staging rev-parse --short=7 HEAD)
+          stage="v${GITHUB_RUN_NUMBER} · ${stage_sha} · ${when}"
+          if [ "${GITHUB_REF_NAME}" != "pages" ] && curl -fsS --retry 5 --retry-delay 2 -o /tmp/live-version.json https://knappskog.github.io/SharkMobile/version.json; then
+            live=$(python3 -c 'import json; print(json.load(open("/tmp/live-version.json"))["version"])')
+          else
+            live="v${GITHUB_RUN_NUMBER} · ${live_sha} · ${when}"
+          fi
+          echo "Live ${live}"
+          echo "Staging ${stage}"
+          LIVE="$live" STAGE="$stage" python3 - << 'PY'
+          import json, os
+          from pathlib import Path
+          live = json.dumps({"version": os.environ["LIVE"]}, ensure_ascii=False) + "\n"
+          stage = json.dumps({"version": os.environ["STAGE"]}, ensure_ascii=False) + "\n"
+          for folder in ("_site", "_site/snow", "_site/deep-bite"):
+              Path(folder, "version.json").write_text(live, encoding="utf-8")
+          for folder in ("_site/staging", "_site/staging/snow", "_site/staging/deep-bite"):
+              Path(folder, "version.json").write_text(stage, encoding="utf-8")
+          PY
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

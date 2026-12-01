@@ -1,901 +1,103 @@
-<title>Deep Bite</title>
-<meta name="theme-color" content="#04121f">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SharkMobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102033">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SharkMobile">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
-/* Layout: full-bleed canvas ocean, thin HUD strip on top, centered dive-slate overlays for menu / pause / game over */
-:root {
-  --ink: #04121f;
-  --deep: #0a3550;
-  --foam: #e8f6ff;
-  --mist: #9cc3d8;
-  --coral: #ff6b4a;
-  --brass: #ffc845;
-  --kelp: #5fd3a8;
-  --font-display: 'Bungee', Impact, 'Arial Black', sans-serif;
-  --font-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color-scheme: dark;
-}
-[hidden] { display: none !important; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; min-height: 100%; min-height: 100dvh; }
 body {
-  background: var(--ink); color: var(--foam);
-  font-family: var(--font-body); font-size: 15px;
-  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+  background: #102033; color: #e8f6ff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  -webkit-tap-highlight-color: transparent;
 }
-#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-
-#hud {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 2;
-  display: flex; align-items: center; gap: 14px;
-  padding-top: calc(10px + env(safe-area-inset-top, 0px));
-  padding-bottom: 10px;
-  padding-left: max(14px, env(safe-area-inset-left, 0px));
-  padding-right: max(14px, env(safe-area-inset-right, 0px));
-  pointer-events: none;
+h1 { margin: 0; font-size: clamp(34px, 9vw, 52px); letter-spacing: -.03em; }
+.lede { margin: 6px 0 18px; color: #9cc3d8; font-size: 17px; }
+.games { display: grid; gap: 14px; max-width: 880px; }
+a.card {
+  display: flex; flex-direction: column; text-decoration: none; color: inherit;
+  background: #183044; border-radius: 18px; overflow: hidden;
+  border: 1px solid rgba(232, 246, 255, .16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
 }
-.hp { display: flex; flex-direction: column; gap: 4px; flex: 0 1 220px; min-width: 0; }
-.lbl { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mist); font-weight: 600; }
-.bar { height: 12px; border-radius: 6px; background: rgba(232,246,255,.14); overflow: hidden; border: 1px solid rgba(232,246,255,.25); }
-.bar i { display: block; height: 100%; width: 100%; background: var(--kelp); border-radius: 6px; transition: background .3s; }
-.bar i.low { background: var(--coral); animation: pulse .6s infinite alternate; }
-@keyframes pulse { to { opacity: .45; } }
-.score { margin-left: auto; text-align: right; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
-.score b { font-family: var(--font-display); font-size: 22px; font-weight: 400; line-height: 1; }
-.score span { font-size: 11px; color: var(--mist); letter-spacing: .08em; }
-.iconbtn {
-  pointer-events: auto; width: 40px; height: 40px; border-radius: 12px;
-  border: 1px solid rgba(232,246,255,.3); background: rgba(4,18,31,.45); color: var(--foam);
-  font: 800 14px var(--font-body); cursor: pointer;
+a.card img { width: 100%; height: 190px; object-fit: cover; object-position: center; background: #0a1824; }
+a.card img.top { object-position: top center; }
+a.card .name { font-size: 24px; font-weight: 750; padding: 12px 16px 0; }
+a.card .blurb { color: #9cc3d8; padding: 4px 16px 16px; font-size: 16px; }
+a.card:active { transform: translateY(1px); }
+.hint { color: #9cc3d8; font-size: 14px; text-align: center; max-width: 420px; margin: 18px auto 0; }
+.build {
+  margin: 28px 0 4px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #7f97ad;
+  letter-spacing: .01em;
 }
-
-.overlay {
-  position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
-  padding-top: calc(16px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  background: radial-gradient(ellipse at center, rgba(4,18,31,.35), rgba(4,18,31,.8));
-  overflow-y: auto;
+@media (min-width: 760px) { .games { grid-template-columns: 1fr 1fr; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  h1 { font-size: 28px; }
+  .lede { margin-bottom: 10px; }
+  a.card img { height: 110px; }
+  a.card .name { font-size: 20px; padding-top: 8px; }
+  a.card .blurb { padding-bottom: 10px; }
 }
-.slate {
-  width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: stretch;
-  padding: 22px 22px 20px; border-radius: 20px;
-  background: rgba(6,32,50,.82); border: 1px solid rgba(156,195,216,.28);
-  box-shadow: 0 20px 60px rgba(0,0,0,.45); backdrop-filter: blur(6px);
-}
-h1 {
-  margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(38px, 11vw, 56px);
-  line-height: .95; letter-spacing: .01em; color: var(--foam); text-shadow: 3px 3px 0 var(--coral);
-  text-wrap: balance;
-}
-h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--coral); }
-.tag { margin: 0; color: var(--mist); font-size: 14px; line-height: 1.4; }
-ul.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; line-height: 1.35; }
-ul.rules li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; }
-ul.rules li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; background: var(--dot, var(--mist)); }
-.k-diver { --dot: var(--brass); } .k-harp { --dot: var(--coral); } .k-rock { --dot: #6f8fa3; } .k-food { --dot: var(--kelp); }
-.rules b { font-weight: 600; color: var(--foam); }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.stat { padding: 10px 12px; border-radius: 12px; background: rgba(232,246,255,.06); display: flex; flex-direction: column; gap: 2px; }
-.stat span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mist); font-weight: 600; }
-.stat b { font-family: var(--font-display); font-weight: 400; font-size: 24px; font-variant-numeric: tabular-nums; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; }
-.go {
-  flex: 1 1 auto; min-height: 52px; border: 0; border-radius: 14px; cursor: pointer;
-  background: var(--brass); color: var(--ink); font: 400 20px var(--font-display); letter-spacing: .03em;
-  box-shadow: 0 4px 0 #b8861a;
-}
-.go:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8861a; }
-.ghost {
-  min-height: 52px; padding: 0 16px; border-radius: 14px; cursor: pointer;
-  background: transparent; color: var(--foam); border: 1px solid rgba(232,246,255,.3); font: 600 14px var(--font-body);
-}
-button:focus-visible { outline: 3px solid var(--kelp); outline-offset: 2px; }
-.hint { margin: 0; font-size: 12px; color: var(--mist); text-align: center; }
-.portrait-only { display: none; }
-@media (orientation: portrait) { .portrait-only { display: block; } }
-.new-best { color: var(--brass); font-weight: 800; letter-spacing: .1em; font-size: 12px; text-transform: uppercase; }
 </style>
-
-<canvas id="c"></canvas>
-
-<div id="hud" hidden>
-  <div class="hp"><span class="lbl">Shark health</span><div class="bar"><i id="hpFill"></i></div></div>
-  <div class="score"><b id="score">0</b><span id="meters">0 m</span></div>
-  <button class="iconbtn" id="pauseBtn" aria-label="Pause">II</button>
-</div>
-
-<div class="overlay" id="menu">
-  <div class="slate">
-    <h1>Deep<br>Bite</h1>
-    <p class="tag">You are a great white on patrol. The reef scrolls past, the divers keep coming, and you are always hungry.</p>
-    <ul class="rules">
-      <li class="k-food"><span><b>Drag anywhere</b> to steer the shark. Your health drains as you get hungry, so keep eating.</span></li>
-      <li class="k-diver"><span><b>Eat divers</b> and their air tanks burst into bubbles. Fish are snacks.</span></li>
-      <li class="k-harp"><span><b>Harpoon divers</b> fire at you. A red line means they are aiming, so move.</span></li>
-      <li class="k-rock"><span><b>Avoid</b> rocks, sea mines and jellyfish.</span></li>
-    </ul>
-    <div class="row">
-      <button class="go" id="startBtn">Dive in</button>
-      <button class="ghost" id="muteBtn1">Sound on</button>
-    </div>
-    <p class="hint" id="bestLine">Best: 0</p>
-    <p class="hint portrait-only">Turn your phone sideways for a wider view.</p>
-  </div>
-</div>
-
-<div class="overlay" id="paused" hidden>
-  <div class="slate">
-    <h2>Paused</h2>
-    <div class="row">
-      <button class="go" id="resumeBtn">Resume</button>
-      <button class="ghost" id="muteBtn2">Sound on</button>
-      <button class="ghost" id="quitBtn">Quit</button>
-    </div>
-  </div>
-</div>
-
-<div class="overlay" id="over" hidden>
-  <div class="slate">
-    <h2>Shark down</h2>
-    <span class="new-best" id="newBest" hidden>New best</span>
-    <div class="stats">
-      <div class="stat"><span>Score</span><b id="finalScore">0</b></div>
-      <div class="stat"><span>Best</span><b id="finalBest">0</b></div>
-      <div class="stat"><span>Divers eaten</span><b id="finalDivers">0</b></div>
-      <div class="stat"><span>Distance</span><b id="finalDist">0 m</b></div>
-    </div>
-    <div class="row"><button class="go" id="againBtn">Dive again</button></div>
-  </div>
-</div>
-
+</head>
+<body>
+<h1>SharkMobile</h1>
+<p class="lede">Two little games. Tap one.</p>
+<nav class="games">
+  <a class="card" href="deep-bite/">
+    <img src="deep-bite/card.png" alt="Deep Bite title screen, a dark reef with a yellow Dive in button">
+    <span class="name">Deep Bite</span>
+    <span class="blurb">Drag to steer a hungry shark. Wider sideways.</span>
+  </a>
+  <a class="card" href="snow/">
+    <img class="top" src="snow/card.png" alt="Snow Lines title screen">
+    <span class="name">Snow Lines</span>
+    <span class="blurb">Clear the driveway. Hold a finger to walk.</span>
+  </a>
+</nav>
+<p class="hint" id="installHint" hidden></p>
+<p class="build" id="build" hidden></p>
 <script>
-(() => {
-'use strict';
-const cvs = document.getElementById('c');
-const ctx = cvs.getContext('2d');
-const $ = id => document.getElementById(id);
-const rand = (a, b) => a + Math.random() * (b - a);
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const TAU = Math.PI * 2;
-
-/* ---------- viewport: world units, ~450 tall in landscape ---------- */
-let dpr = 1, S = 1, W = 800, H = 450;
-function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth, h = window.innerHeight;
-  cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr);
-  S = Math.min(h / 450, w / 520);
-  W = w / S; H = h / S;
-  bgGrad = null;
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.addEventListener('resize', resize);
-
-/* ---------- storage ---------- */
-let best = 0, muted = false;
-try { best = +localStorage.getItem('deepbite.best') || 0; muted = localStorage.getItem('deepbite.muted') === '1'; } catch (e) {}
-function save() { try { localStorage.setItem('deepbite.best', best); localStorage.setItem('deepbite.muted', muted ? '1' : '0'); } catch (e) {} }
-
-/* ---------- audio (synthesized) ---------- */
-let ac = null, noiseBuf = null;
-function audio() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
-  if (ac && ac.state === 'suspended') ac.resume();
+const hint = document.getElementById('installHint');
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (hint && location.protocol === 'https:' && !standalone) {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  hint.textContent = ios
+    ? 'Full screen: tap Share, then Add to Home Screen. That opens this page.'
+    : 'Full screen: Chrome menu, then Add to Home screen. That opens this page.';
+  hint.hidden = false;
 }
-function tone(f0, f1, dur, type = 'sine', vol = .2, delay = 0) {
-  if (!ac || muted) return;
-  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
-  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
-  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
-}
-function noise(dur, vol = .3, freq = 800, delay = 0) {
-  if (!ac || muted) return;
-  if (!noiseBuf) {
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * .7, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+fetch('version.json').then(r => r.ok ? r.json() : null).then(d => {
+  const el = document.getElementById('build');
+  if (!el || !d || !d.version) return;
+  const staging = location.pathname.indexOf('/staging/') !== -1 || /\/staging$/.test(location.pathname);
+  el.textContent = (staging ? 'STAGING · ' : '') + d.version;
+  el.hidden = false;
+  if (staging && !document.getElementById('stagingBanner')) {
+    const bar = document.createElement('div');
+    bar.id = 'stagingBanner';
+    bar.textContent = 'Staging preview';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:30;text-align:center;font:800 12px/28px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1d2a38;background:#f2b632;box-shadow:0 2px 0 #c98f14');
+    document.body.prepend(bar);
   }
-  const t0 = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
-  s.connect(f).connect(g).connect(ac.destination); s.start(t0); s.stop(t0 + dur);
-}
-const sfx = {
-  chomp() { noise(.12, .35, 1400); tone(150, 55, .16, 'triangle', .3); },
-  burst() { noise(.4, .35, 2600, .03); for (let i = 0; i < 12; i++) tone(rand(300, 600), rand(900, 1800), .07, 'sine', .07, .05 + i * .035 + rand(0, .02)); },
-  nibble() { tone(520, 880, .06, 'sine', .12); },
-  hit() { tone(190, 50, .28, 'square', .12); noise(.2, .3, 500); },
-  fire() { noise(.16, .22, 3200); tone(950, 280, .12, 'sawtooth', .04); },
-  boom() { noise(.7, .55, 380); tone(95, 28, .55, 'sine', .45); },
-  zap() { tone(1300, 240, .22, 'square', .05); },
-  die() { tone(300, 40, 1.2, 'triangle', .25); }
-};
-function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
-
-/* ---------- state ---------- */
-let state = 'menu', t = 0, dist = 0, speed = 90, bonus = 0, divers = 0, shake = 0, flash = 0, dyingT = 0;
-let shark, ents = [], parts = [], texts = [], timers = {};
-const snow = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: rand(.6, 1.8), p: rand(.2, .7) }));
-
-function newShark() {
-  return { x: W * .3, y: H * .45, vx: 0, vy: 0, hp: 100, inv: 0, mouth: 0, chomp: 0, ang: 0, tail: 0, roll: 0, trail: 0 };
-}
-function reset() {
-  shark = newShark();
-  input.x = shark.x; input.y = shark.y;
-  ents = []; parts = []; texts = [];
-  t = 0; dist = 0; speed = 170; bonus = 0; divers = 0; shake = 0; flash = 0; dyingT = 0;
-  timers = { rock: 1.2, mine: 9, jelly: 4, fish: .8, diver: 2.5, harp: 11 };
-}
-const score = () => Math.floor(dist / 20) + bonus;
-
-function floorY(sx) {
-  const wx = sx + dist;
-  return H - 34 - 9 * Math.sin(wx * .011) - 6 * Math.sin(wx * .029 + 1.3);
-}
-
-/* ---------- input: relative drag ---------- */
-const input = { x: 0, y: 0, keys: {} };
-let drag = null;
-const DRAG_GAIN = 1.35;
-function clampTarget() {
-  input.x = clamp(input.x, W * .06, W * .72);
-  input.y = clamp(input.y, 24, H - 36);
-}
-cvs.addEventListener('pointerdown', e => {
-  audio();
-  if (state !== 'play') return;
-  drag = { id: e.pointerId, fx: e.clientX / S, fy: e.clientY / S, sx: input.x, sy: input.y };
-  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
-});
-cvs.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  const px = e.clientX / S, py = e.clientY / S;
-  input.x = drag.sx + (px - drag.fx) * DRAG_GAIN;
-  input.y = drag.sy + (py - drag.fy) * DRAG_GAIN;
-  clampTarget();
-  // re-anchor so dragging back responds instantly after hitting an edge
-  drag.sx = input.x - (px - drag.fx) * DRAG_GAIN;
-  drag.sy = input.y - (py - drag.fy) * DRAG_GAIN;
-});
-const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
-cvs.addEventListener('pointerup', endDrag);
-cvs.addEventListener('pointercancel', endDrag);
-window.addEventListener('keydown', e => {
-  input.keys[e.key] = true;
-  if ((e.key === 'p' || e.key === 'Escape') && (state === 'play' || state === 'paused')) togglePause();
-});
-window.addEventListener('keyup', e => { input.keys[e.key] = false; });
-
-/* ---------- spawning ---------- */
-function spawnRock() {
-  const x = W + 90, fy = floorY(x), maxH = rand(.16, .48) * H;
-  const circles = []; let r = rand(38, 60), y = fy + r * .4, dx = 0;
-  while (circles.length < 5 && r > 13) {
-    circles.push({ dx, y, r });
-    if (fy - (y - r) > maxH) break;
-    y -= r * .92; r *= rand(.66, .84); dx += rand(-16, 16);
-  }
-  if (Math.random() < .6) { const c = circles[0]; circles.push({ dx: c.dx + rand(-1, 1) * c.r * .9, y: fy + 10, r: c.r * rand(.5, .75) }); }
-  const top = circles.reduce((a, c) => (c.y - c.r < a.y - a.r ? c : a));
-  const decor = [];
-  const cols = ['#ff7f9f', '#ff9d5c', '#c78bff', '#5fd3a8', '#ffd166'];
-  for (let i = 0; i < 4; i++) {
-    const a = rand(-2.6, -.5);
-    decor.push({ dx: top.dx + Math.cos(a) * top.r * .92, y: top.y + Math.sin(a) * top.r * .92, r: rand(3, 7), col: cols[(Math.random() * cols.length) | 0], kind: Math.random() < .5 ? 'anem' : 'coral', ph: rand(0, TAU) });
-  }
-  ents.push({ type: 'rock', x, circles, decor, tone: rand(0, 1) });
-}
-function spawnMine() {
-  const x = W + 40, y = rand(H * .25, H * .7);
-  ents.push({ type: 'mine', x, y, baseY: y, ph: rand(0, TAU), r: 15 });
-}
-function spawnJelly() {
-  ents.push({ type: 'jelly', x: W + 30, y: rand(H * .15, H * .7), baseY: 0, ph: rand(0, TAU), r: 13, hue: rand(280, 330) });
-  ents[ents.length - 1].baseY = ents[ents.length - 1].y;
-}
-function spawnFish() {
-  const n = (rand(4, 9)) | 0, cx = W + 40, cy = rand(H * .15, H * .75), col = Math.random() < .5 ? '#ffb347' : '#7fe0ff';
-  for (let i = 0; i < n; i++) ents.push({ type: 'fish', x: cx + rand(0, 70), y: cy + rand(-30, 30), vy: 0, ph: rand(0, TAU), col, r: 7 });
-}
-function spawnDiver(armed) {
-  ents.push({
-    type: 'diver', armed, x: W + 50, y: rand(H * .14, H * .72), vy: 0, ph: rand(0, TAU),
-    cd: rand(.8, 1.6), aim: 0, aimAng: Math.PI, flee: 0, bub: rand(0, .6), wet: armed ? '#2a1d2b' : '#1b2633'
-  });
-}
-
-/* ---------- particles ---------- */
-function bubble(x, y, vx, vy, r, life) { if (parts.length < 900) parts.push({ k: 'b', x, y, vx, vy, r, life, ph: rand(0, TAU) }); }
-function tankBurst(x, y) {
-  for (let i = 0; i < 95; i++) {
-    const a = rand(0, TAU), v = rand(40, 360) * Math.sqrt(Math.random());
-    bubble(x, y, Math.cos(a) * v, Math.sin(a) * v - 50, rand(1.5, 7) * (Math.random() < .15 ? 1.8 : 1), rand(1.6, 3.6));
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = rand(0, TAU), v = rand(90, 240);
-    parts.push({ k: 'f', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rand(0, TAU), vr: rand(-14, 14), w: rand(4, 10), h: rand(2, 5), life: 1.8, col: Math.random() < .7 ? '#ffc845' : '#c9d3d9' });
-  }
-  parts.push({ k: 'r', x, y, r: 6, life: .55, max: .55 });
-  parts.push({ k: 'r', x, y, r: 2, life: .8, max: .8 });
-}
-function explosion(x, y) {
-  parts.push({ k: 'x', x, y, life: .45, max: .45 });
-  parts.push({ k: 'r', x, y, r: 10, life: .6, max: .6 });
-  for (let i = 0; i < 50; i++) { const a = rand(0, TAU), v = rand(60, 300); bubble(x, y, Math.cos(a) * v, Math.sin(a) * v, rand(2, 6), rand(1, 2.5)); }
-}
-function popText(x, y, txt, col) { texts.push({ x, y, txt, col, life: 1.1 }); }
-
-/* ---------- shark geometry ---------- */
-function sharkLocal(lx, ly) {
-  const c = Math.cos(shark.ang), s = Math.sin(shark.ang);
-  return [shark.x + c * lx - s * ly, shark.y + s * lx + c * ly];
-}
-function sharkCircles() {
-  return [[...sharkLocal(36, 2), 13], [...sharkLocal(4, 2), 17], [...sharkLocal(-30, 0), 10]];
-}
-function touches(x, y, r) {
-  for (const c of sharkCircles()) { const dx = x - c[0], dy = y - c[1]; if (dx * dx + dy * dy < (r + c[2]) ** 2) return true; }
-  return false;
-}
-function damage(n, sx, sy, label) {
-  if (shark.inv > 0 || state !== 'play') return false;
-  shark.hp -= n; shark.inv = 1.1; shake = .4; flash = .5;
-  const dx = shark.x - sx, dy = shark.y - sy, d = Math.hypot(dx, dy) || 1;
-  shark.vx += dx / d * 320; shark.vy += dy / d * 320;
-  sfx.hit(); buzz(80);
-  popText(shark.x, shark.y - 30, label || ('-' + n), '#ff6b4a');
-  return true;
-}
-
-/* ---------- update ---------- */
-function update(dt) {
-  t += dt;
-  const d = clamp(t / 150, 0, 1);
-  if (state === 'play') speed = 170 + 200 * d;
-  else if (state === 'dying') speed *= Math.pow(.25, dt);
-  else if (state === 'menu') speed = 90;
-  dist += speed * dt;
-
-  if (state === 'play') {
-    // keyboard steering
-    const k = input.keys, kv = 380 * dt;
-    if (k.ArrowUp || k.w) input.y -= kv; if (k.ArrowDown || k.s) input.y += kv;
-    if (k.ArrowLeft || k.a) input.x -= kv; if (k.ArrowRight || k.d) input.x += kv;
-    clampTarget();
-
-    // hunger
-    shark.hp -= (1.1 + d * 1.4) * dt;
-
-    // spawn timers
-    const f = 1 - .45 * d;
-    for (const key in timers) timers[key] -= dt;
-    if (timers.rock <= 0) { spawnRock(); timers.rock = rand(1.7, 3.2) * f; }
-    if (timers.mine <= 0) { spawnMine(); timers.mine = rand(5, 9) * f; }
-    if (timers.jelly <= 0) { spawnJelly(); timers.jelly = rand(3, 6) * f; }
-    if (timers.fish <= 0) { spawnFish(); timers.fish = rand(2.2, 4); }
-    if (timers.diver <= 0) { spawnDiver(false); timers.diver = rand(2.8, 5); }
-    if (timers.harp <= 0) { spawnDiver(true); timers.harp = rand(6, 10) * f; }
-  } else if (state === 'menu') {
-    timers.fish = (timers.fish ?? 1) - dt;
-    if (timers.fish <= 0) { spawnFish(); timers.fish = rand(2, 4); }
-    input.x = W * .32 + Math.sin(t * .7) * 30; input.y = H * .45 + Math.sin(t * 1.1) * 50;
-  }
-
-  // shark motion
-  const s = shark;
-  if (state === 'dying') {
-    dyingT += dt;
-    s.roll = Math.min(Math.PI, s.roll + dt * 3);
-    s.vy += (-40 - s.vy) * dt; s.vx *= Math.pow(.2, dt);
-    s.x += s.vx * dt; s.y += s.vy * dt; s.y = Math.max(30, s.y);
-    s.ang += (0 - s.ang) * dt * 2;
-    if (dyingT > 1.7 && state === 'dying') gameOver();
-  } else {
-    const ax = (input.x - s.x) * 42 - s.vx * 9, ay = (input.y - s.y) * 42 - s.vy * 9;
-    s.vx += ax * dt; s.vy += ay * dt;
-    s.x += s.vx * dt; s.y += s.vy * dt;
-    s.y = clamp(s.y, 22, floorY(s.x) - 14);
-    s.x = clamp(s.x, 30, W - 40);
-    const ta = clamp(s.vy / 520, -.55, .55);
-    s.ang += (ta - s.ang) * Math.min(1, dt * 8);
-  }
-  s.tail += dt * (7 + Math.min(10, Math.hypot(s.vx, s.vy) / 40));
-  s.inv = Math.max(0, s.inv - dt);
-  s.chomp = Math.max(0, s.chomp - dt);
-  s.trail -= dt;
-  if (s.trail <= 0 && state !== 'dying') { s.trail = .14; const g = sharkLocal(18, -4); bubble(g[0], g[1], rand(-20, 0), rand(-30, -10), rand(1, 2.4), rand(.8, 1.6)); }
-
-  const head = sharkLocal(52, 6);
-  let near = false;
-  const live = state === 'play';
-
-  // entities
-  for (const e of ents) {
-    e.x -= speed * dt;
-    switch (e.type) {
-      case 'rock':
-        if (!live) break;
-        for (const c of e.circles) {
-          const cx = e.x + c.dx;
-          for (const sc of sharkCircles()) {
-            const dx = sc[0] - cx, dy = sc[1] - c.y, dd = Math.hypot(dx, dy), min = c.r + sc[2];
-            if (dd < min && dd > 0) {
-              const push = (min - dd);
-              s.x += dx / dd * push; s.y += dy / dd * push;
-              s.vx += dx / dd * 60; s.vy += dy / dd * 60;
-              damage(12, cx, c.y);
-            }
-          }
-        }
-        break;
-      case 'mine':
-        e.ph += dt * 1.5; e.y = e.baseY + Math.sin(e.ph) * 6;
-        if (live && touches(e.x, e.y, e.r)) {
-          e.dead = true; explosion(e.x, e.y); sfx.boom(); shake = .7; buzz(160);
-          shark.inv = 0; damage(25, e.x, e.y, 'BOOM -25');
-        }
-        break;
-      case 'jelly':
-        e.ph += dt * 2.2; e.x -= Math.sin(e.ph) * 6 * dt; e.y = e.baseY + Math.sin(e.ph * .5) * 18;
-        if (live && touches(e.x, e.y, e.r) && damage(9, e.x, e.y, 'STING -9')) sfx.zap();
-        break;
-      case 'fish': {
-        e.ph += dt * 10; e.x -= 35 * dt;
-        const dx = e.x - head[0], dy = e.y - head[1], dd = Math.hypot(dx, dy);
-        if (dd < 100) { near = true; e.vy += (dy >= 0 ? 1 : -1) * 260 * dt; }
-        e.vy *= Math.pow(.15, dt); e.y = clamp(e.y + e.vy * dt, 20, floorY(e.x) - 10);
-        if (live && dd < 18) {
-          e.dead = true; s.hp = Math.min(100, s.hp + 6); bonus += 10; s.chomp = .18;
-          sfx.nibble(); popText(e.x, e.y - 10, '+10', '#5fd3a8');
-          for (let i = 0; i < 6; i++) bubble(e.x, e.y, rand(-60, 60), rand(-60, 20), rand(1, 3), 1);
-        }
-        break;
-      }
-      case 'diver': {
-        e.ph += dt * (e.flee > 0 ? 14 : 6);
-        const dx = e.x - head[0], dy = e.y - head[1], dd = Math.hypot(dx, dy);
-        if (dd < 120) near = true;
-        if (!e.armed) {
-          if (dd < 170 && live) e.flee = 1;
-          e.x += (e.flee ? 95 : 40) * dt;
-          if (e.flee) e.vy += (dy >= 0 ? 1 : -1) * 120 * dt;
-        } else {
-          e.x += 30 * dt;
-          // aim & fire while the shark is to the left and on screen
-          const canShoot = live && e.x < W - 10 && e.x > s.x + 70;
-          const target = Math.atan2(s.y - e.y, s.x - e.x);
-          if (e.aim > 0) {
-            e.aim -= dt;
-            if (e.aim > .28) e.aimAng = target; // lock the shot just before firing
-            if (e.aim <= 0) {
-              if (canShoot) {
-                const gx = e.x + Math.cos(e.aimAng) * 30, gy = e.y - 2 + Math.sin(e.aimAng) * 30;
-                ents.push({ type: 'harpoon', x: gx, y: gy, vx: Math.cos(e.aimAng) * 430, vy: Math.sin(e.aimAng) * 430, ang: e.aimAng, life: 3 });
-                sfx.fire(); e.recoil = .2;
-              }
-              e.cd = rand(1.6, 2.6) * (1 - .3 * d);
-            }
-          } else if (canShoot) {
-            e.cd -= dt; e.aimAng = target;
-            if (e.cd <= 0) e.aim = .85;
-          }
-          e.recoil = Math.max(0, (e.recoil || 0) - dt);
-        }
-        e.vy *= Math.pow(.3, dt); e.y = clamp(e.y + e.vy * dt, 24, floorY(e.x) - 22);
-        e.bub -= dt;
-        if (e.bub <= 0) { e.bub = rand(.5, 1); const hx = e.armed ? e.x - 22 : e.x + 22; for (let i = 0; i < 3; i++) bubble(hx, e.y - 6, rand(-10, 10), rand(-50, -20), rand(1.5, 3.5), 2); }
-        if (live && dd < 28) {
-          e.dead = true; s.chomp = .25; divers++;
-          const pts = e.armed ? 100 : 50;
-          bonus += pts; s.hp = Math.min(100, s.hp + (e.armed ? 25 : 18));
-          const tx = e.armed ? e.x + 4 : e.x - 4;
-          tankBurst(tx, e.y - 9); sfx.chomp(); sfx.burst(); shake = .25; buzz(40);
-          popText(e.x, e.y - 22, (e.armed ? '+100 ' : '+50 ') + 'TANK POP!', '#ffc845');
-        }
-        break;
-      }
-      case 'harpoon':
-        e.x += speed * dt; // harpoons move in screen space, undo scroll
-        e.x += e.vx * dt; e.y += e.vy * dt; e.life -= dt;
-        if (Math.random() < .5) bubble(e.x - Math.cos(e.ang) * 14, e.y - Math.sin(e.ang) * 14, 0, -10, rand(.8, 1.6), .6);
-        if (live && touches(e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, 3)) {
-          if (damage(18, e.x - e.vx, e.y - e.vy, 'HARPOON -18')) e.dead = true;
-        }
-        if (e.life <= 0 || e.y > H + 20 || e.y < -20 || e.x < -40) e.dead = true;
-        break;
-    }
-  }
-  ents = ents.filter(e => !e.dead && e.x > -220);
-
-  s.mouth += ((s.chomp > 0 ? 0 : near ? 1 : .08) - s.mouth) * Math.min(1, dt * (s.chomp > 0 ? 30 : 9));
-
-  // particles
-  for (const p of parts) {
-    p.x -= speed * dt; p.life -= dt;
-    if (p.k === 'b') {
-      p.ph += dt * 6;
-      p.vx *= Math.pow(.12, dt); p.vy = p.vy * Math.pow(.2, dt) - 110 * dt;
-      p.x += (p.vx + Math.sin(p.ph) * 12) * dt; p.y += p.vy * dt;
-      if (p.y < 4) p.life = 0;
-    } else if (p.k === 'f') {
-      p.vx *= Math.pow(.25, dt); p.vy = p.vy * Math.pow(.25, dt) + 50 * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-    } else if (p.k === 'r') { p.r += 280 * dt; }
-  }
-  parts = parts.filter(p => p.life > 0);
-  for (const tx of texts) { tx.y -= 40 * dt; tx.x -= speed * dt * .3; tx.life -= dt; }
-  texts = texts.filter(x => x.life > 0);
-
-  for (const n of snow) { n.x -= speed * n.p * dt / W; if (n.x < 0) n.x += 1; n.y += Math.sin(t + n.x * 20) * .0006; }
-
-  shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
-
-  if (state === 'play' && s.hp <= 0) { s.hp = 0; state = 'dying'; dyingT = 0; sfx.die(); drag = null; }
-}
-
-/* ---------- drawing ---------- */
-let bgGrad = null;
-function drawBackground() {
-  if (!bgGrad) {
-    bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, '#1d7fa8'); bgGrad.addColorStop(.35, '#0d4f74'); bgGrad.addColorStop(1, '#04192b');
-  }
-  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
-
-  // light rays
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 6; i++) {
-    const x = ((i * 190 - dist * .08) % (W + 300) + W + 300) % (W + 300) - 150;
-    const a = .045 + .03 * Math.sin(t * .6 + i * 1.7);
-    ctx.fillStyle = `rgba(190,235,255,${a})`;
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 70, 0); ctx.lineTo(x - 40 + 140, H); ctx.lineTo(x - 140, H); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-
-  // surface shimmer
-  ctx.strokeStyle = 'rgba(220,245,255,.35)'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let x = 0; x <= W; x += 12) { const y = 4 + Math.sin((x + dist * .5) * .03 + t * 2) * 2.5; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-  ctx.stroke();
-
-  // far ridge
-  ctx.fillStyle = '#0a3651';
-  ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W + 10; x += 10) { const wx = x + dist * .2; ctx.lineTo(x, H * .74 - 30 * Math.sin(wx * .006) - 18 * Math.sin(wx * .017 + 2)); }
-  ctx.lineTo(W, H); ctx.fill();
-
-  // kelp (parallax .5)
-  const span = 120, off = (dist * .5) % span;
-  ctx.lineCap = 'round';
-  for (let i = -1; i < W / span + 2; i++) {
-    const x = i * span - off, seed = Math.floor((dist * .5) / span) + i, h = 90 + ((seed * 7919) % 90 + 90) % 90;
-    if (((seed * 31) % 3 + 3) % 3 === 0) continue;
-    ctx.strokeStyle = '#0f4a4a'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(x, H - 20);
-    for (let k = 1; k <= 6; k++) ctx.lineTo(x + Math.sin(t * 1.4 + k * .7 + seed) * k * 2.4, H - 20 - h * k / 6);
-    ctx.stroke();
-  }
-
-  // marine snow
-  ctx.fillStyle = 'rgba(220,240,255,.45)';
-  for (const n of snow) { ctx.beginPath(); ctx.arc(n.x * W, n.y * H, n.r, 0, TAU); ctx.fill(); }
-}
-function drawFloor() {
-  const g = ctx.createLinearGradient(0, H - 60, 0, H);
-  g.addColorStop(0, '#c9a46b'); g.addColorStop(1, '#6e5634');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, floorY(x));
-  ctx.lineTo(W, H); ctx.fill();
-  ctx.fillStyle = 'rgba(80,60,35,.6)';
-  const sp = 37, off = dist % sp;
-  for (let i = 0; i < W / sp + 2; i++) { const x = i * sp - off, seed = Math.floor(dist / sp) + i; ctx.beginPath(); ctx.arc(x, floorY(x) + 8 + (seed * 13 % 14 + 14) % 14, 2 + (seed % 3 + 3) % 3, 0, TAU); ctx.fill(); }
-}
-function drawRock(e) {
-  const base = e.tone < .5 ? '#1a3a4c' : '#233445', hi = e.tone < .5 ? '#2b5a70' : '#3a4f62';
-  ctx.fillStyle = base;
-  for (const c of e.circles) { ctx.beginPath(); ctx.arc(e.x + c.dx, c.y, c.r, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = hi; ctx.globalAlpha = .55;
-  for (const c of e.circles) { ctx.beginPath(); ctx.arc(e.x + c.dx - c.r * .28, c.y - c.r * .3, c.r * .55, 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = 1;
-  for (const dc of e.decor) {
-    const x = e.x + dc.dx, y = dc.y;
-    if (dc.kind === 'anem') {
-      ctx.strokeStyle = dc.col; ctx.lineWidth = 2; ctx.lineCap = 'round';
-      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + k * 3, y - dc.r, x + k * 4 + Math.sin(t * 3 + dc.ph + k) * 2, y - dc.r * 2); ctx.stroke(); }
-    } else {
-      ctx.fillStyle = dc.col;
-      ctx.beginPath(); ctx.arc(x, y - 2, dc.r, Math.PI, 0); ctx.fill();
-      ctx.beginPath(); ctx.arc(x - dc.r * .6, y - dc.r - 2, dc.r * .55, 0, TAU); ctx.arc(x + dc.r * .6, y - dc.r * 1.2 - 2, dc.r * .5, 0, TAU); ctx.fill();
-    }
-  }
-}
-function drawMine(e) {
-  ctx.strokeStyle = 'rgba(40,50,60,.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
-  ctx.beginPath(); ctx.moveTo(e.x, e.y + e.r); ctx.lineTo(e.x, floorY(e.x)); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = '#2b3138'; ctx.strokeStyle = '#2b3138'; ctx.lineWidth = 3;
-  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + .2; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(a) * (e.r + 6), e.y + Math.sin(a) * (e.r + 6)); ctx.stroke(); }
-  ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(e.x - 5, e.y - 5, 6, 0, TAU); ctx.fill();
-  ctx.fillStyle = Math.sin(t * 8 + e.ph) > 0 ? '#ff3b30' : '#5a1a16';
-  ctx.beginPath(); ctx.arc(e.x, e.y - 3, 3, 0, TAU); ctx.fill();
-}
-function drawJelly(e) {
-  const pulse = 1 + Math.sin(e.ph * 2) * .12;
-  ctx.save(); ctx.translate(e.x, e.y);
-  ctx.strokeStyle = `hsla(${e.hue},80%,80%,.55)`; ctx.lineWidth = 1.5;
-  for (let k = -2; k <= 2; k++) {
-    ctx.beginPath(); ctx.moveTo(k * 4, 2);
-    for (let j = 1; j <= 5; j++) ctx.lineTo(k * 4 + Math.sin(e.ph * 2 + j + k) * 3, 2 + j * 6);
-    ctx.stroke();
-  }
-  const g = ctx.createRadialGradient(0, -2, 1, 0, -2, 18);
-  g.addColorStop(0, `hsla(${e.hue},90%,85%,.9)`); g.addColorStop(1, `hsla(${e.hue},90%,60%,.15)`);
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.ellipse(0, 0, 14 * pulse, 12 / pulse, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-  ctx.restore();
-}
-function drawFish(e) {
-  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(clamp(e.vy / 400, -.5, .5));
-  ctx.fillStyle = e.col;
-  const w = Math.sin(e.ph) * 3;
-  ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(12, -5 + w); ctx.lineTo(12, 5 + w); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.5, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#04121f'; ctx.beginPath(); ctx.arc(-4.5, -1, 1.2, 0, TAU); ctx.fill();
-  ctx.restore();
-}
-function drawDiver(e) {
-  ctx.save(); ctx.translate(e.x, e.y);
-  if (e.armed) ctx.scale(-1, 1); // armed divers face the shark
-  const kick = Math.sin(e.ph) * 6;
-  // legs + fins
-  ctx.strokeStyle = e.wet; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-8, 1); ctx.lineTo(-26, 2 + kick * .5); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-8, 3); ctx.lineTo(-26, 6 - kick * .5); ctx.stroke();
-  ctx.fillStyle = e.armed ? '#ff6b4a' : '#2bb3ff';
-  for (const k of [kick, -kick]) {
-    ctx.beginPath(); ctx.moveTo(-26, 3 + k * .5); ctx.lineTo(-42, k * 1.2 - 3); ctx.lineTo(-42, k * 1.2 + 8); ctx.closePath(); ctx.fill();
-  }
-  // torso
-  ctx.fillStyle = e.wet; ctx.beginPath(); ctx.ellipse(4, 1, 16, 8, 0, 0, TAU); ctx.fill();
-  if (e.armed) { ctx.fillStyle = '#ff6b4a'; ctx.fillRect(-2, -2, 3, 9); ctx.fillRect(6, -3, 3, 10); }
-  // tank
-  ctx.fillStyle = '#ffc845'; roundRect(-12, -15, 26, 9, 4); ctx.fill();
-  ctx.fillStyle = '#c9d3d9'; ctx.fillRect(14, -13, 4, 5);
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-12, -9, 26, 2);
-  // head + mask
-  ctx.fillStyle = '#e0a98a'; ctx.beginPath(); ctx.arc(22, 0, 6.5, 0, TAU); ctx.fill();
-  ctx.fillStyle = e.wet; ctx.beginPath(); ctx.arc(21, -1.5, 6.8, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  ctx.fillStyle = '#7fe0ff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
-  roundRect(23, -4, 6, 5, 2); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(16, -10); ctx.quadraticCurveTo(24, -12, 25, 3); ctx.stroke();
-  // arm / gun
-  if (e.armed) {
-    const local = Math.PI - e.aimAng; // mirrored
-    ctx.save(); ctx.translate(12, 0); ctx.rotate(local); ctx.translate(-(e.recoil || 0) * 20, 0);
-    ctx.fillStyle = '#3d2b1f'; ctx.fillRect(0, -2.5, 22, 5);
-    ctx.fillStyle = '#9aa7b0'; ctx.fillRect(18, -1, 14, 2);
-    if (!e.aim && (e.recoil || 0) <= 0 && e.cd > .3) { ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(31, -3); ctx.lineTo(31, 3); ctx.fill(); }
-    ctx.restore();
-    ctx.strokeStyle = e.wet; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(10, 2); ctx.lineTo(12 + Math.cos(local) * 6, Math.sin(local) * 6); ctx.stroke();
-  } else {
-    ctx.strokeStyle = e.wet; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(12, 3); ctx.lineTo(24, 8 + Math.sin(e.ph * .5) * 2); ctx.stroke();
-  }
-  ctx.restore();
-}
-function drawAimLines() {
-  for (const e of ents) {
-    if (e.type !== 'diver' || !e.armed || !(e.aim > 0) || state !== 'play') continue;
-    const locked = e.aim <= .28, len = 700;
-    ctx.save();
-    ctx.strokeStyle = locked ? 'rgba(255,59,48,.95)' : `rgba(255,90,70,${.25 + .35 * (Math.sin(t * 30) * .5 + .5)})`;
-    ctx.lineWidth = locked ? 2.5 : 1.5; ctx.setLineDash(locked ? [] : [8, 6]);
-    const sx = e.x + Math.cos(e.aimAng) * 34, sy = e.y + Math.sin(e.aimAng) * 34;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(e.aimAng) * len, sy + Math.sin(e.aimAng) * len); ctx.stroke();
-    ctx.restore();
-  }
-}
-function drawHarpoon(e) {
-  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.ang);
-  ctx.strokeStyle = '#c9d3d9'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(14, 0); ctx.stroke();
-  ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(12, -4); ctx.lineTo(14, 0); ctx.lineTo(12, 4); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(232,246,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.quadraticCurveTo(-40, 6, -60, 2); ctx.stroke();
-  ctx.restore();
-}
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-}
-function drawShark() {
-  const s = shark;
-  if (s.inv > 0 && state === 'play' && Math.floor(s.inv * 14) % 2 === 0) ctx.globalAlpha = .45;
-  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.ang);
-  if (s.roll) ctx.scale(1, Math.cos(s.roll));
-
-  // tail
-  ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(s.tail) * .32);
-  ctx.fillStyle = '#5b7d94';
-  ctx.beginPath(); ctx.moveTo(4, -5); ctx.lineTo(-24, -30); ctx.lineTo(-18, -2); ctx.lineTo(-20, 20); ctx.lineTo(4, 5); ctx.closePath(); ctx.fill();
-  ctx.restore();
-
-  // pectoral fin (far side, darker)
-  ctx.fillStyle = '#48667a';
-  ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(-4, 30 + Math.sin(s.tail * .5) * 3); ctx.lineTo(2, 12); ctx.closePath(); ctx.fill();
-
-  // body
-  const g = ctx.createLinearGradient(0, -20, 0, 18);
-  g.addColorStop(0, '#4f6f86'); g.addColorStop(.5, '#7c98ab'); g.addColorStop(.56, '#eef4f6'); g.addColorStop(1, '#dce7ec');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(64, 3);
-  ctx.bezierCurveTo(58, -14, 30, -20, 0, -19);
-  ctx.bezierCurveTo(-24, -17, -40, -8, -48, -3);
-  ctx.lineTo(-48, 3);
-  ctx.bezierCurveTo(-38, 9, -18, 18, 4, 18);
-  ctx.bezierCurveTo(30, 18, 54, 13, 64, 3);
-  ctx.closePath(); ctx.fill();
-
-  // dorsal fin
-  ctx.fillStyle = '#4f6f86';
-  ctx.beginPath(); ctx.moveTo(10, -18); ctx.quadraticCurveTo(-2, -30, -10, -44); ctx.quadraticCurveTo(-10, -28, -20, -15); ctx.closePath(); ctx.fill();
-
-  // gills
-  ctx.strokeStyle = 'rgba(30,50,65,.55)'; ctx.lineWidth = 1.2;
-  for (const gx of [22, 26, 30]) { ctx.beginPath(); ctx.moveTo(gx, -6); ctx.quadraticCurveTo(gx - 3, 1, gx, 8); ctx.stroke(); }
-
-  // mouth
-  const m = s.mouth;
-  if (m > .1) {
-    const jaw = 3 + 15 * m;
-    ctx.fillStyle = '#3b0d16';
-    ctx.beginPath(); ctx.moveTo(64, 3); ctx.lineTo(34, 9); ctx.lineTo(58, jaw + 3); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 5; i++) {
-      const u = i / 5, ux = 62 - u * 26, uy = 3.5 + u * 5.5;
-      ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(ux - 2.5, uy + 4 * m); ctx.lineTo(ux - 5, uy + .6); ctx.fill();
-      const lx = 58 - u * 22, ly = jaw + 3 - u * (jaw - 6);
-      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - 2.5, ly - 4 * m); ctx.lineTo(lx - 5, ly - .6); ctx.fill();
-    }
-    ctx.fillStyle = '#dce7ec';
-    ctx.beginPath(); ctx.moveTo(34, 9); ctx.lineTo(58, jaw + 3); ctx.lineTo(54, jaw + 7); ctx.lineTo(30, 15); ctx.closePath(); ctx.fill();
-  } else {
-    ctx.strokeStyle = 'rgba(30,40,50,.6)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(60, 5); ctx.quadraticCurveTo(48, 10, 36, 9); ctx.stroke();
-  }
-
-  // eye
-  ctx.fillStyle = '#0a0f14'; ctx.beginPath(); ctx.arc(44, -4, 2.8, 0, TAU); ctx.fill();
-  if (state === 'dying' || state === 'over') {
-    ctx.strokeStyle = '#0a0f14'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(41, -7); ctx.lineTo(47, -1); ctx.moveTo(47, -7); ctx.lineTo(41, -1); ctx.stroke();
-  } else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(45, -5, .9, 0, TAU); ctx.fill(); }
-  ctx.restore();
-  ctx.globalAlpha = 1;
-}
-function drawParts() {
-  for (const p of parts) {
-    if (p.k === 'b') {
-      ctx.globalAlpha = Math.min(1, p.life * 1.5);
-      ctx.strokeStyle = 'rgba(225,245,255,.85)'; ctx.lineWidth = p.r > 3 ? 1.4 : 1;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
-      if (p.r > 2.5) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .25, 0, TAU); ctx.fill(); }
-    } else if (p.k === 'f') {
-      ctx.globalAlpha = Math.min(1, p.life);
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
-    } else if (p.k === 'r') {
-      ctx.globalAlpha = p.life / p.max * .8; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
-    } else if (p.k === 'x') {
-      const k = p.life / p.max, r = 70 * (1.2 - k);
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-      g.addColorStop(0, `rgba(255,240,180,${k})`); g.addColorStop(.4, `rgba(255,140,60,${k * .8})`); g.addColorStop(1, 'rgba(255,80,40,0)');
-      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
-    }
-  }
-  ctx.globalAlpha = 1;
-}
-function drawTexts() {
-  ctx.textAlign = 'center'; ctx.font = '16px Bungee, Impact, sans-serif';
-  for (const x of texts) {
-    ctx.globalAlpha = Math.min(1, x.life * 2);
-    ctx.fillStyle = 'rgba(4,18,31,.6)'; ctx.fillText(x.txt, x.x + 2, x.y + 2);
-    ctx.fillStyle = x.col; ctx.fillText(x.txt, x.x, x.y);
-  }
-  ctx.globalAlpha = 1;
-}
-function render() {
-  ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
-  if (shake > 0) ctx.translate(rand(-1, 1) * shake * 10, rand(-1, 1) * shake * 10);
-  drawBackground();
-  for (const e of ents) if (e.type === 'rock') drawRock(e);
-  drawFloor();
-  for (const e of ents) {
-    if (e.type === 'mine') drawMine(e); else if (e.type === 'jelly') drawJelly(e); else if (e.type === 'fish') drawFish(e);
-  }
-  drawAimLines();
-  for (const e of ents) if (e.type === 'diver') drawDiver(e);
-  for (const e of ents) if (e.type === 'harpoon') drawHarpoon(e);
-  if (state !== 'over') drawShark();
-  drawParts();
-  drawTexts();
-  // depth vignette + hurt flash
-  ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
-  const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
-  v.addColorStop(0, 'rgba(2,10,20,0)'); v.addColorStop(1, 'rgba(2,10,20,.55)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  if (flash > 0) { ctx.fillStyle = `rgba(255,60,40,${flash * .35})`; ctx.fillRect(0, 0, W, H); }
-}
-
-/* ---------- HUD + flow ---------- */
-const hpFill = $('hpFill'), scoreEl = $('score'), metersEl = $('meters');
-let lastHp = -1, lastScore = -1;
-function hud() {
-  const hp = Math.max(0, Math.round(shark.hp));
-  if (hp !== lastHp) { hpFill.style.width = hp + '%'; hpFill.classList.toggle('low', hp < 30); lastHp = hp; }
-  const sc = score();
-  if (sc !== lastScore) { scoreEl.textContent = sc.toLocaleString(); metersEl.textContent = Math.floor(dist / 20) + ' m'; lastScore = sc; }
-}
-function show(id) { for (const o of ['menu', 'paused', 'over']) $(o).hidden = o !== id; }
-function syncMute() { const l = muted ? 'Sound off' : 'Sound on'; $('muteBtn1').textContent = l; $('muteBtn2').textContent = l; }
-function toggleMute() { muted = !muted; save(); syncMute(); audio(); }
-let wakeLock = null;
-function start() {
-  audio();
-  resize(); reset(); state = 'play'; lastHp = lastScore = -1;
-  show(null); $('hud').hidden = false;
-  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {}); } catch (e) {}
-  try {
-    const de = document.documentElement;
-    if (!document.fullscreenElement && de.requestFullscreen && matchMedia('(pointer: coarse)').matches) {
-      de.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
-    }
-  } catch (e) {}
-}
-function togglePause() {
-  if (state === 'play') { state = 'paused'; show('paused'); drag = null; }
-  else if (state === 'paused') { state = 'play'; show(null); last = performance.now(); }
-}
-function gameOver() {
-  state = 'over';
-  const sc = score(), isBest = sc > best;
-  if (isBest) { best = sc; save(); }
-  $('finalScore').textContent = sc.toLocaleString();
-  $('finalBest').textContent = best.toLocaleString();
-  $('finalDivers').textContent = divers;
-  $('finalDist').textContent = Math.floor(dist / 20) + ' m';
-  $('newBest').hidden = !isBest;
-  $('hud').hidden = true; show('over');
-  $('bestLine').textContent = 'Best: ' + best.toLocaleString();
-  try { wakeLock && wakeLock.release(); } catch (e) {}
-}
-function toMenu() {
-  state = 'menu'; resize(); shark = newShark(); ents = []; parts = []; texts = []; timers = {};
-  $('hud').hidden = true; show('menu');
-  $('bestLine').textContent = 'Best: ' + best.toLocaleString();
-}
-$('startBtn').addEventListener('click', start);
-$('againBtn').addEventListener('click', start);
-$('pauseBtn').addEventListener('click', togglePause);
-$('resumeBtn').addEventListener('click', togglePause);
-$('quitBtn').addEventListener('click', toMenu);
-$('muteBtn1').addEventListener('click', toggleMute);
-$('muteBtn2').addEventListener('click', toggleMute);
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
-
-/* ---------- loop ---------- */
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(.033, (now - last) / 1000); last = now;
-  if (state !== 'paused') update(dt);
-  render();
-  if (state === 'play' || state === 'dying') hud();
-  requestAnimationFrame(frame);
-}
-resize(); syncMute(); toMenu();
-requestAnimationFrame(frame);
-})();
+}).catch(() => {});
 </script>
+</body>
+</html>
