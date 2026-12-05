@@ -46,6 +46,7 @@ jobs:
           cp src-staging/index.html src-staging/manifest.json src-staging/sw.js src-staging/icon-180.png src-staging/icon-192.png src-staging/icon-512.png _site/staging/
           cp -a src-staging/snow _site/staging/snow
           cp -a src-staging/deep-bite _site/staging/deep-bite
+          cp -a src-staging/puppy _site/staging/puppy
           rm -f _site/staging/snow/sw.js _site/staging/snow/manifest.json
           python3 - << 'PY'
           from pathlib import Path
@@ -77,7 +78,7 @@ jobs:
           stage = json.dumps({"version": os.environ["STAGE"]}, ensure_ascii=False) + "\n"
           for folder in ("_site", "_site/snow", "_site/deep-bite"):
               Path(folder, "version.json").write_text(live, encoding="utf-8")
-          for folder in ("_site/staging", "_site/staging/snow", "_site/staging/deep-bite"):
+          for folder in ("_site/staging", "_site/staging/snow", "_site/staging/deep-bite", "_site/staging/puppy"):
               Path(folder, "version.json").write_text(stage, encoding="utf-8")
           PY
 

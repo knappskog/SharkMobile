@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Puppy Pals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff1df">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puppy Pals">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root {
+  --ink: #3b2a33;
+  --cream: #fff6ea;
+  --floor: #f0c48a;
+  --rug: #ffc2d4;
+  --blue: #67c4f5;
+  --blue-deep: #2f8fd0;
+  --belly: #fff4e4;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; }
+body {
+  position: fixed; inset: 0;
+  color: var(--ink);
+  font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+  background: #f7d7b0;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; touch-action: none; }
+#app {
+  height: 100%;
+  display: flex; flex-direction: column;
+  background:
+    linear-gradient(#fff8ef 0 58%, var(--floor) 58% 100%);
+}
+html.has-staging #app { padding-top: 28px; }
+header {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;
+}
+header h1 { margin: 0; font-size: 22px; letter-spacing: -.03em; flex: 1; }
+.iconbtn, #dock button, #wardrobe button, #tray button {
+  border: 0; border-radius: 22px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 0 rgba(80, 40, 40, .12);
+}
+.iconbtn { width: 72px; height: 72px; background: #fff; }
+.iconbtn:active, #dock button:active, #wardrobe button:active, #tray button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(80,40,40,.12); }
+.iconbtn.on { background: #ffe08a; }
+#hearts { display: flex; gap: 2px; font-size: 18px; letter-spacing: 0; }
+#hearts i { font-style: normal; filter: grayscale(1) opacity(.35); }
+#hearts i.on { filter: none; }
+#stage {
+  flex: 1 1 auto; min-height: 0; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+}
+.window {
+  position: absolute; top: 8px; right: 14px; width: 86px; height: 104px;
+  background: linear-gradient(#b9e7ff, #e7f7ff);
+  border: 6px solid #fff; border-radius: 16px;
+  box-shadow: 0 8px 0 rgba(196, 140, 90, .25);
+}
+.window::after {
+  content: ""; position: absolute; left: 18px; top: 16px; width: 28px; height: 28px; border-radius: 50%;
+  background: #ffe56a; box-shadow: 0 0 0 8px rgba(255, 229, 106, .35);
+}
+.plant {
+  position: absolute; left: 12px; bottom: 18px; width: 36px; height: 54px;
+  background: linear-gradient(#7dce7a, #3e9a55);
+  border-radius: 18px 18px 6px 6px;
+}
+.plant::before { content: ""; position: absolute; left: 6px; bottom: -10px; width: 24px; height: 12px; background: #e38b62; border-radius: 4px; }
+.rug {
+  position: absolute; left: 50%; bottom: 6px; width: min(88vw, 340px); height: 46px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 50%, #ffe0ea 0 42%, var(--rug) 43% 70%, #f7a8c0 71% 100%);
+  border-radius: 50%;
+  box-shadow: 0 8px 0 rgba(214, 120, 140, .25);
+}
+#puppyShift { width: min(74vw, 300px); z-index: 2; margin-bottom: -12px; transition: transform .7s cubic-bezier(.22,.8,.3,1); position: relative; }
+#puppySquash { transform-origin: 50% 80%; }
+#puppy { width: 100%; height: auto; display: block; overflow: visible; }
+#pup { transform-origin: 160px 250px; }
+body[data-boop="1"] #pup { animation: boop .42s cubic-bezier(.2,1.3,.3,1); }
+body[data-squeeze="1"] #pup { animation: squeeze .8s ease-in-out; }
+@keyframes boop { 30% { transform: scale(1.06, .92); } 60% { transform: scale(.96, 1.08); } }
+@keyframes squeeze { 40% { transform: scale(1.08, .9); } 70% { transform: scale(.98, 1.04); } }
+#tail { transform-origin: 78px 250px; animation: wag .55s ease-in-out infinite; }
+body[data-face="sleepy"] #tail { animation-duration: 1.6s; }
+@keyframes wag { 50% { transform: rotate(16deg); } }
+#earL { transform-origin: 92px 128px; animation: ear 2.2s ease-in-out infinite; }
+#earR { transform-origin: 228px 128px; animation: ear 2.2s ease-in-out infinite reverse; }
+@keyframes ear { 50% { transform: rotate(-7deg); } }
+.eyes-open { transform-box: fill-box; transform-origin: center; }
+body[data-face="happy"] .eyes-open { animation: blink 4.4s infinite; }
+@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
+.eyes-happy, .eyes-sleep, .eyes-wow, .mouth-open, .mouth-o, .mouth-sleep { display: none; }
+body[data-face="giggle"] .eyes-open, body[data-face="yum"] .eyes-open,
+body[data-face="sleepy"] .eyes-open, body[data-face="surprised"] .eyes-open { display: none; }
+body[data-face="giggle"] .eyes-happy, body[data-face="yum"] .eyes-happy { display: block; }
+body[data-face="sleepy"] .eyes-sleep { display: block; }
+body[data-face="surprised"] .eyes-wow { display: block; }
+body[data-face="yum"] .mouth-smile, body[data-face="giggle"] .mouth-smile,
+body[data-face="surprised"] .mouth-smile, body[data-face="sleepy"] .mouth-smile { display: none; }
+body[data-face="yum"] .mouth-open, body[data-face="giggle"] .mouth-open { display: block; }
+body[data-face="surprised"] .mouth-o { display: block; }
+body[data-face="sleepy"] .mouth-sleep { display: block; }
+.wear { display: none; }
+#pup[data-body="dress"] #wear-dress,
+#pup[data-body="tutu"] #wear-tutu,
+#pup[data-body="coat"] #wear-coat,
+#pup[data-body="pjs"] #wear-pjs,
+#pup[data-body="princess"] #wear-princess,
+#pup[data-body="cape"] #wear-cape { display: block; }
+#pup[data-head="bow"] #wear-bow,
+#pup[data-head="crown"] #wear-crown,
+#pup[data-head="sunnies"] #wear-sunnies,
+#pup[data-head="hat"] #wear-hat,
+#pup[data-head="flowers"] #wear-flowers,
+#pup[data-head="beanie"] #wear-beanie { display: block; }
+#potty, #tub, #sink, #brush, #ball, #reward, #night, #wardrobe, #tray { display: none; }
+body[data-mode="potty"] #potty { display: block; }
+body[data-mode="potty"] #puppyShift { transform: translateY(8px) scale(.84); }
+body[data-mode="potty"][data-step="wiggle"] #puppySquash { animation: wiggle .28s ease-in-out 4; }
+@keyframes wiggle { 50% { transform: rotate(6deg); } }
+body[data-mode="potty"][data-step="wash"] #sink,
+body[data-mode="potty"][data-step="star"] #sink,
+body[data-mode="potty"][data-step="done"] #sink { display: block; }
+body[data-mode="potty"][data-step="star"] #reward,
+body[data-mode="teeth"][data-step="spark"] #reward { display: block; }
+body[data-mode="bath"] #tub { display: block; }
+body[data-mode="bath"] #puppyShift { transform: translateY(46px) scale(.88); }
+body[data-mode="sleep"] #night { display: block; }
+body[data-mode="teeth"] #brush { display: block; }
+body[data-mode="play"] #ball { display: block; }
+body[data-mode="play"][data-step="chase"] #puppyShift { transform: translateX(64px); }
+body[data-mode="play"][data-step="back"] #ball { transform: translateX(-40px); }
+body[data-mode="dress"] #wardrobe { display: flex; }
+body[data-mode="feed"] #tray { display: grid; }
+body[data-mode="dress"] #puppyShift { width: min(52vw, 210px); }
+#potty, #tub, #sink, #brush, #ball, #reward {
+  position: absolute; z-index: 1;
+}
+#potty { left: 50%; right: auto; bottom: 4px; width: 168px; height: 130px; transform: translateX(-50%); z-index: 1; }
+#tub { left: 50%; bottom: 0; width: min(92vw, 340px); height: 120px; transform: translateX(-50%); z-index: 4; pointer-events: none; }
+#sink { right: 10px; bottom: 70px; width: 86px; height: 78px; }
+#brush { left: 38%; top: 34%; width: 78px; z-index: 4; }
+body[data-mode="teeth"] #brush { animation: brush 1s ease-in-out infinite; }
+@keyframes brush { 50% { transform: translateX(36px) rotate(-8deg); } }
+#ball {
+  right: 4%; bottom: 16%; width: 76px; height: 76px; z-index: 3;
+  transition: transform .45s cubic-bezier(.2,.8,.2,1);
+}
+body[data-mode="play"][data-step="throw"] #ball { transform: translate(-8px, -36px); }
+#reward { left: 50%; top: 12%; width: 120px; margin-left: -60px; z-index: 5; animation: pop .5s cubic-bezier(.2,1.4,.3,1); }
+@keyframes pop { 0% { transform: scale(.2); } 100% { transform: scale(1); } }
+#night {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: rgba(18, 24, 58, .55);
+}
+.star {
+  position: absolute; width: 8px; height: 8px; background: #fff; border-radius: 50%;
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+@keyframes twinkle { 50% { opacity: .25; transform: scale(.6); } }
+#wardrobe, #tray {
+  width: 100%; z-index: 5; gap: 8px; padding: 6px 10px 4px;
+}
+#wardrobe { flex-direction: column; }
+#wardrobe .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#wardrobe button, #tray button {
+  width: 72px; height: 72px; background: #fff; flex: 0 0 72px;
+}
+#wardrobe button.on, #tray button.on { outline: 4px solid #ff8fb8; }
+#tray { grid-template-columns: repeat(3, 1fr); }
+#tray button { width: 100%; }
+#fx { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+.float {
+  position: absolute; font-size: 26px; animation: float 1s ease-out forwards;
+}
+@keyframes float { to { transform: translateY(-90px) scale(1.3); opacity: 0; } }
+.crumb {
+  position: absolute; width: 8px; height: 8px; border-radius: 50%;
+  animation: crumb .7s ease-out forwards;
+}
+@keyframes crumb { to { transform: translateY(24px); opacity: 0; } }
+.bubble {
+  position: absolute; border-radius: 50%; background: rgba(255,255,255,.75);
+  border: 2px solid rgba(255,255,255,.9);
+  animation: rise 2.4s linear forwards;
+}
+@keyframes rise { to { transform: translateY(-180px); opacity: 0; } }
+#dock {
+  flex: 0 0 auto;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255,248,240,.92);
+}
+#dock button { min-height: 76px; background: #fff; }
+#dock button.on { transform: translateY(2px); box-shadow: inset 0 0 0 4px #ff8fb8; }
+#dock button[data-mode="dress"] { background: #ffd0e4; }
+#dock button[data-mode="feed"] { background: #ffd8a8; }
+#dock button[data-mode="potty"] { background: #e4d4ff; }
+#dock button[data-mode="bath"] { background: #c9f1ff; }
+#dock button[data-mode="sleep"] { background: #d9dcff; }
+#dock button[data-mode="teeth"] { background: #d8ffe8; }
+#dock button[data-mode="play"] { background: #ffe9a0; }
+#dock button[data-mode="cuddle"] { background: #ffc9c9; }
+.build { display: none; }
+</style>
+</head>
+<body data-mode="idle" data-face="happy">
+<div id="app">
+  <header>
+    <a class="iconbtn" href="../" aria-label="Back to games">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14 L16 6 L26 14 V26 H20 V18 H12 V26 H6 Z" fill="#e07a9a"/></svg>
+    </a>
+    <h1>Puppy Pals</h1>
+    <div id="hearts" aria-hidden="true"><i>♥</i><i>♥</i><i>♥</i><i>♥</i><i>♥</i></div>
+    <button class="iconbtn" id="mute" aria-label="Sound on" aria-pressed="false">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12 H12 L20 6 V26 L12 20 H6 Z" fill="#3b2a33"/><path id="waves" d="M23 11 Q28 16 23 21" fill="none" stroke="#3b2a33" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div id="stage">
+    <div class="window" aria-hidden="true"></div>
+    <div class="plant" aria-hidden="true"></div>
+    <div class="rug" aria-hidden="true"></div>
+    <div id="night" aria-hidden="true"></div>
+    <svg id="potty" viewBox="0 0 92 78" aria-hidden="true">
+      <ellipse cx="46" cy="62" rx="36" ry="10" fill="rgba(180,120,80,.25)"/>
+      <rect x="18" y="28" width="56" height="32" rx="16" fill="#f7f2ff" stroke="#c9b6ef" stroke-width="4"/>
+      <ellipse cx="46" cy="34" rx="18" ry="8" fill="#efe6ff"/>
+      <rect x="28" y="14" width="36" height="12" rx="6" fill="#e7d8ff"/>
+    </svg>
+    <svg id="sink" viewBox="0 0 86 78" aria-hidden="true">
+      <rect x="18" y="8" width="50" height="28" rx="8" fill="#d7f4ff" stroke="#8fd4ef" stroke-width="3"/>
+      <rect x="38" y="0" width="10" height="14" rx="3" fill="#9ad"/>
+      <ellipse cx="43" cy="48" rx="28" ry="12" fill="#fff" stroke="#b7e4f5" stroke-width="3"/>
+      <circle cx="30" cy="40" r="5" fill="rgba(255,255,255,.9)"/>
+      <circle cx="48" cy="36" r="7" fill="rgba(186,230,255,.9)"/>
+      <circle cx="58" cy="46" r="4" fill="#fff"/>
+    </svg>
+    <svg id="tub" viewBox="0 0 320 90" aria-hidden="true">
+      <path d="M20 30 H300 Q310 30 310 50 V70 Q310 86 280 86 H40 Q10 86 10 70 V50 Q10 30 20 30 Z" fill="#e7f8ff" stroke="#8fd0ea" stroke-width="4"/>
+      <ellipse cx="70" cy="48" rx="16" ry="10" fill="rgba(255,255,255,.8)"/>
+      <ellipse cx="150" cy="40" rx="22" ry="12" fill="rgba(255,255,255,.75)"/>
+      <ellipse cx="230" cy="52" rx="18" ry="10" fill="rgba(186,230,255,.85)"/>
+    </svg>
+    <svg id="ball" viewBox="0 0 58 58" aria-hidden="true">
+      <circle cx="29" cy="29" r="24" fill="#ff7a7a"/>
+      <circle cx="21" cy="20" r="7" fill="#fff" opacity=".85"/>
+    </svg>
+    <svg id="reward" viewBox="0 0 120 120" aria-hidden="true">
+      <polygon points="60,8 74,46 114,46 82,70 94,110 60,86 26,110 38,70 6,46 46,46" fill="#ffe56a" stroke="#f2b632" stroke-width="4"/>
+    </svg>
+    <div id="puppyShift">
+      <svg id="brush" viewBox="0 0 120 36" aria-hidden="true">
+        <rect x="34" y="12" width="78" height="12" rx="6" fill="#7fd1a8"/>
+        <rect x="8" y="6" width="30" height="24" rx="6" fill="#fff" stroke="#9ad"/>
+        <path d="M12 10 V26 M18 8 V28 M24 10 V26" stroke="#d0fff0" stroke-width="3"/>
+      </svg>
+      <div id="puppySquash">
+        <svg id="puppy" viewBox="0 0 320 420" aria-label="Puppy">
+          <defs>
+            <radialGradient id="fur" cx="38%" cy="32%">
+              <stop offset="0" stop-color="#c8ecff"/><stop offset=".6" stop-color="#67c4f5"/><stop offset="1" stop-color="#2f93d4"/>
+            </radialGradient>
+            <radialGradient id="bellyG" cx="50%" cy="30%">
+              <stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#ffe6c4"/>
+            </radialGradient>
+          </defs>
+          <g id="pup" data-head="none" data-body="none">
+            <ellipse cx="160" cy="392" rx="86" ry="16" fill="rgba(176,110,70,.28)"/>
+            <g id="tail">
+              <path d="M92 268 C60 268 40 236 48 214" fill="none" stroke="#67c4f5" stroke-width="22" stroke-linecap="round"/>
+              <circle cx="46" cy="206" r="14" fill="#fff4e4"/>
+            </g>
+            <g id="wear-cape" class="wear">
+              <path d="M96 200 Q70 280 84 330 Q160 300 236 330 Q250 280 224 200 Z" fill="#e23b4a"/>
+              <polygon points="160,214 168,232 188,234 172,248 176,268 160,256 144,268 148,248 132,234 152,232" fill="#ffe56a"/>
+            </g>
+            <ellipse cx="118" cy="300" rx="28" ry="36" fill="url(#fur)"/>
+            <ellipse cx="202" cy="300" rx="28" ry="36" fill="url(#fur)"/>
+            <ellipse cx="118" cy="332" rx="20" ry="12" fill="#fff4e4"/>
+            <ellipse cx="202" cy="332" rx="20" ry="12" fill="#fff4e4"/>
+            <ellipse cx="160" cy="246" rx="78" ry="70" fill="url(#fur)"/>
+            <ellipse cx="160" cy="262" rx="46" ry="48" fill="url(#bellyG)"/>
+            <g id="wear-dress" class="wear">
+              <path d="M118 214 Q160 206 202 214 L224 312 Q160 328 96 312 Z" fill="#ff5f93"/>
+              <path d="M128 228 Q160 240 192 228" fill="none" stroke="#ffd0e2" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <g id="wear-tutu" class="wear">
+              <path d="M108 248 Q160 270 212 248 L248 328 Q160 350 72 328 Z" fill="#ffb3d4"/>
+              <path d="M118 258 Q160 276 202 258 L226 316 Q160 334 94 316 Z" fill="#ff8fbf"/>
+              <path d="M128 268 Q160 282 192 268" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g id="wear-coat" class="wear">
+              <path d="M96 188 H224 Q236 188 236 210 V300 Q160 320 84 300 V210 Q84 188 96 188 Z" fill="#ffe14a"/>
+              <circle cx="140" cy="230" r="6" fill="#fff"/><circle cx="160" cy="246" r="6" fill="#fff"/><circle cx="180" cy="230" r="6" fill="#fff"/>
+              <path d="M120 188 Q160 150 200 188" fill="#ffe14a"/>
+            </g>
+            <g id="wear-pjs" class="wear">
+              <path d="M100 214 H220 L234 318 H86 Z" fill="#3d4d9a"/>
+              <circle cx="130" cy="250" r="6" fill="#ffe56a"/><circle cx="170" cy="274" r="5" fill="#ffe56a"/><circle cx="196" cy="246" r="4" fill="#fff"/>
+            </g>
+            <g id="wear-princess" class="wear">
+              <path d="M110 214 H210 L240 328 H80 Z" fill="#c9a0ff"/>
+              <path d="M128 230 H192 L198 252 H122 Z" fill="#f3e1ff"/>
+              <circle cx="160" cy="280" r="8" fill="#ff8fb8"/>
+            </g>
+            <ellipse cx="108" cy="214" rx="22" ry="16" fill="url(#fur)"/>
+            <ellipse cx="212" cy="214" rx="22" ry="16" fill="url(#fur)"/>
+            <g id="head">
+              <g id="earL"><ellipse cx="92" cy="132" rx="34" ry="48" fill="#2f8fd0"/><ellipse cx="96" cy="140" rx="18" ry="30" fill="#ffc2d6"/></g>
+              <g id="earR"><ellipse cx="228" cy="132" rx="34" ry="48" fill="#2f8fd0"/><ellipse cx="224" cy="140" rx="18" ry="30" fill="#ffc2d6"/></g>
+              <circle cx="160" cy="128" r="74" fill="url(#fur)"/>
+              <ellipse cx="160" cy="78" rx="16" ry="22" fill="#fff"/>
+              <ellipse cx="160" cy="158" rx="40" ry="30" fill="#fff6ea"/>
+              <g class="eyes-open">
+                <ellipse cx="132" cy="124" rx="12" ry="14" fill="#2a3340"/>
+                <ellipse cx="188" cy="124" rx="12" ry="14" fill="#2a3340"/>
+                <circle cx="136" cy="118" r="4" fill="#fff"/><circle cx="192" cy="118" r="4" fill="#fff"/>
+              </g>
+              <g class="eyes-happy">
+                <path d="M118 128 Q132 112 146 128" fill="none" stroke="#2a3340" stroke-width="5" stroke-linecap="round"/>
+                <path d="M174 128 Q188 112 202 128" fill="none" stroke="#2a3340" stroke-width="5" stroke-linecap="round"/>
+              </g>
+              <g class="eyes-sleep">
+                <path d="M118 126 H146" stroke="#2a3340" stroke-width="5" stroke-linecap="round"/>
+                <path d="M174 126 H202" stroke="#2a3340" stroke-width="5" stroke-linecap="round"/>
+              </g>
+              <g class="eyes-wow">
+                <circle cx="132" cy="122" r="16" fill="#fff" stroke="#2a3340" stroke-width="3"/>
+                <circle cx="188" cy="122" r="16" fill="#fff" stroke="#2a3340" stroke-width="3"/>
+                <circle cx="132" cy="124" r="6" fill="#2a3340"/><circle cx="188" cy="124" r="6" fill="#2a3340"/>
+              </g>
+              <ellipse cx="128" cy="150" rx="10" ry="6" fill="#ffb7c8"/>
+              <ellipse cx="192" cy="150" rx="10" ry="6" fill="#ffb7c8"/>
+              <ellipse id="mouth" cx="160" cy="156" rx="10" ry="8" fill="#6b4638"/>
+              <g class="mouth-smile"><path d="M146 164 Q160 178 174 164" fill="none" stroke="#6b4638" stroke-width="4" stroke-linecap="round"/></g>
+              <g class="mouth-open">
+                <ellipse cx="160" cy="172" rx="14" ry="10" fill="#e36b84"/>
+                <ellipse cx="160" cy="176" rx="8" ry="6" fill="#ffb3c4"/>
+              </g>
+              <g class="mouth-o"><circle cx="160" cy="172" r="8" fill="#e36b84"/></g>
+              <g class="mouth-sleep"><path d="M150 168 H170" stroke="#6b4638" stroke-width="3" stroke-linecap="round"/></g>
+              <g id="wear-bow" class="wear">
+                <ellipse cx="214" cy="78" rx="16" ry="10" fill="#ff5f93" transform="rotate(-20 214 78)"/>
+                <ellipse cx="236" cy="70" rx="16" ry="10" fill="#ff8fb3" transform="rotate(18 236 70)"/>
+                <circle cx="224" cy="74" r="6" fill="#e23b6a"/>
+              </g>
+              <g id="wear-crown" class="wear">
+                <path d="M112 78 L128 48 L144 74 L160 40 L176 74 L192 48 L208 78 Z" fill="#ffe56a" stroke="#e2b000" stroke-width="3"/>
+              </g>
+              <g id="wear-sunnies" class="wear">
+                <rect x="112" y="112" width="36" height="24" rx="8" fill="#2a3340"/>
+                <rect x="172" y="112" width="36" height="24" rx="8" fill="#2a3340"/>
+                <path d="M148 122 H172" stroke="#2a3340" stroke-width="4"/>
+              </g>
+              <g id="wear-hat" class="wear">
+                <polygon points="160,18 196,96 124,96" fill="#7c5cff"/>
+                <circle cx="160" cy="16" r="8" fill="#ffe56a"/>
+                <rect x="120" y="92" width="80" height="12" rx="4" fill="#5b3fd4"/>
+              </g>
+              <g id="wear-flowers" class="wear">
+                <circle cx="118" cy="78" r="8" fill="#ff7aa2"/><circle cx="140" cy="66" r="8" fill="#ffe56a"/>
+                <circle cx="160" cy="60" r="8" fill="#b48bff"/><circle cx="182" cy="66" r="8" fill="#8fd4f8"/>
+                <circle cx="202" cy="78" r="8" fill="#ffb3c4"/>
+              </g>
+              <g id="wear-beanie" class="wear">
+                <path d="M100 100 Q160 20 220 100 Q190 78 160 86 Q130 78 100 100 Z" fill="#ff7a7a"/>
+                <circle cx="160" cy="36" r="10" fill="#fff"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div id="wardrobe" aria-label="Wardrobe">
+      <div class="row" id="headRow"></div>
+      <div class="row" id="bodyRow"></div>
+    </div>
+    <div id="tray" aria-label="Treats"></div>
+    <div id="fx"></div>
+  </div>
+  <nav id="dock">
+    <button data-mode="dress" aria-label="Dress up"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 6 V16 M12 10 H28" stroke="#e23b6a" stroke-width="4" stroke-linecap="round"/><path d="M14 16 H26 L30 34 H10 Z" fill="#ff8fb8"/></svg></button>
+    <button data-mode="feed" aria-label="Feed"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="22" r="12" fill="#ff5f4a"/><rect x="18" y="6" width="4" height="10" rx="2" fill="#3e9a55"/><ellipse cx="22" cy="10" rx="6" ry="3" fill="#7dce7a"/></svg></button>
+    <button data-mode="potty" aria-label="Potty"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="8" y="14" width="24" height="14" rx="6" fill="#e4d4ff" stroke="#b79adf" stroke-width="3"/><ellipse cx="20" cy="16" rx="7" ry="3" fill="#f7f2ff"/></svg></button>
+    <button data-mode="bath" aria-label="Bath"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M6 18 H34 V26 Q34 32 26 32 H14 Q6 32 6 26 Z" fill="#c9f1ff" stroke="#6ec4e0" stroke-width="3"/><circle cx="16" cy="22" r="4" fill="#fff"/><circle cx="26" cy="20" r="5" fill="#fff"/></svg></button>
+    <button data-mode="sleep" aria-label="Sleep"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M24 8 A12 12 0 1 0 32 24 A10 10 0 0 1 24 8 Z" fill="#6a73d6"/></svg></button>
+    <button data-mode="teeth" aria-label="Brush teeth"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="8" y="16" width="24" height="8" rx="4" fill="#7fd1a8"/><rect x="6" y="12" width="10" height="16" rx="3" fill="#fff" stroke="#8fd"/></svg></button>
+    <button data-mode="play" aria-label="Play ball"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#ff7a7a"/><path d="M10 16 Q20 22 30 14" fill="none" stroke="#fff" stroke-width="3"/></svg></button>
+    <button data-mode="cuddle" aria-label="Cuddle"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 32 L8 20 A6 6 0 0 1 20 16 A6 6 0 0 1 32 20 Z" fill="#ff6b81"/></svg></button>
+  </nav>
+</div>
+<p class="build" id="build" hidden></p>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const pup = $('pup');
+const bodyEl = document.body;
+const timers = [];
+const HEADS = ['none', 'bow', 'crown', 'sunnies', 'hat', 'flowers', 'beanie'];
+const BODIES = ['none', 'dress', 'tutu', 'coat', 'pjs', 'princess', 'cape'];
+const TREATS = [
+  ['candy', '#ffd0e4'],
+  ['pop', '#ffe0c2'],
+  ['cake', '#fff0f6'],
+  ['ice', '#e7f8ff'],
+  ['apple', '#ffe4e0'],
+  ['carrot', '#ffe8cc']
+];
+let audioCtx = null;
+let muted = false;
+try { muted = localStorage.getItem('puppy.mute') === '1'; } catch (e) {}
+
+function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); }
+function clearTimers() { while (timers.length) clearTimeout(timers.pop()); }
+function unlock() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function tone(freq, dur, type, gain) {
+  if (muted || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur);
+}
+function yip() { tone(540, .09, 'sine', .05); tone(760, .12, 'triangle', .03); }
+function pop() { tone(320, .06, 'sine', .04); }
+function chime() { tone(660, .12, 'sine', .04); tone(880, .18, 'triangle', .03); }
+function sigh() { tone(220, .25, 'sine', .04); tone(180, .35, 'triangle', .02); }
+
+function face(name) { bodyEl.dataset.face = name; }
+function setStep(step) { bodyEl.dataset.step = step; }
+function boop() {
+  bodyEl.dataset.boop = '1';
+  setTimeout(() => { bodyEl.dataset.boop = '0'; }, 420);
+}
+function hearts(n) {
+  const icons = $('hearts').children;
+  let count = 0;
+  for (const i of icons) if (i.classList.contains('on')) count++;
+  count = Math.max(0, Math.min(5, count + n));
+  for (let i = 0; i < icons.length; i++) icons[i].classList.toggle('on', i < count);
+  if (count === 5) burst(160, 180);
+}
+function float(text, x, y) {
+  const el = document.createElement('div');
+  el.className = 'float';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  $('fx').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+function burst(x, y) {
+  for (let i = 0; i < 8; i++) float(['♥', '★', '✿'][i % 3], x + (i - 4) * 14, y);
+  chime();
+}
+function crumbs() {
+  const mouth = $('mouth').getBoundingClientRect();
+  const fx = $('fx').getBoundingClientRect();
+  for (let i = 0; i < 5; i++) {
+    const c = document.createElement('i');
+    c.className = 'crumb';
+    c.style.left = (mouth.left - fx.left + (i - 2) * 8) + 'px';
+    c.style.top = (mouth.top - fx.top) + 'px';
+    c.style.background = ['#ffd0a8', '#fff', '#f0c48a'][i % 3];
+    $('fx').appendChild(c);
+    setTimeout(() => c.remove(), 700);
+  }
+}
+function bubbleAt(x, y) {
+  const b = document.createElement('i');
+  b.className = 'bubble';
+  const s = 14 + Math.random() * 18;
+  b.style.width = b.style.height = s + 'px';
+  b.style.left = x + 'px';
+  b.style.top = y + 'px';
+  $('fx').appendChild(b);
+  setTimeout(() => b.remove(), 2400);
+}
+function pupPoint() {
+  const r = $('puppy').getBoundingClientRect();
+  return { x: r.left + r.width * .5, y: r.top + r.height * .28 };
+}
+function setMode(mode) {
+  clearTimers();
+  $('fx').replaceChildren();
+  bodyEl.dataset.mode = mode;
+  bodyEl.dataset.step = '';
+  document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  if (mode !== 'sleep') face('happy');
+  if (mode === 'potty') runPotty();
+  if (mode === 'sleep') { face('sleepy'); sigh(); sprinkleStars(); }
+  if (mode === 'bath') { face('happy'); for (let i = 0; i < 5; i++) later(() => bubbleAt(80 + i * 36, 220), i * 180); }
+  if (mode === 'teeth') runTeeth();
+  if (mode === 'play') setStep('ready');
+  if (mode === 'cuddle') cuddle();
+  if (mode === 'dress') pop();
+}
+function runPotty() {
+  face('happy'); setStep('walk'); yip();
+  later(() => { setStep('wiggle'); face('giggle'); }, 900);
+  later(() => { setStep('flush'); sparklePotty(); chime(); }, 2000);
+  later(() => { setStep('wash'); face('happy'); washBubbles(); }, 3000);
+  later(() => { setStep('star'); face('giggle'); hearts(1); burst(170, 80); }, 4200);
+  later(() => { if (bodyEl.dataset.mode === 'potty') setStep('done'); }, 5400);
+}
+function sparklePotty() {
+  const r = $('potty').getBoundingClientRect();
+  const fx = $('fx').getBoundingClientRect();
+  for (let i = 0; i < 6; i++) float('✦', r.left - fx.left + 20 + i * 8, r.top - fx.top);
+}
+function washBubbles() {
+  const r = $('sink').getBoundingClientRect();
+  const fx = $('fx').getBoundingClientRect();
+  for (let i = 0; i < 4; i++) bubbleAt(r.left - fx.left + 10 + i * 12, r.top - fx.top + 20);
+}
+function sprinkleStars() {
+  const night = $('night');
+  night.replaceChildren();
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement('i');
+    s.className = 'star';
+    s.style.left = (8 + Math.random() * 84) + '%';
+    s.style.top = (6 + Math.random() * 70) + '%';
+    s.style.animationDelay = (Math.random() * 1.4) + 's';
+    night.appendChild(s);
+  }
+}
+function runTeeth() {
+  face('happy'); setStep('brush');
+  later(() => { face('yum'); foam(); }, 500);
+  later(() => { setStep('spark'); face('giggle'); hearts(1); chime(); }, 1600);
+}
+function foam() {
+  const p = pupPoint();
+  const fx = $('fx').getBoundingClientRect();
+  for (let i = 0; i < 4; i++) bubbleAt(p.x - fx.left - 20 + i * 14, p.y - fx.top);
+}
+function cuddle() {
+  unlock(); sigh();
+  bodyEl.dataset.squeeze = '1';
+  face('giggle');
+  const p = pupPoint();
+  const fx = $('fx').getBoundingClientRect();
+  float('♥', p.x - fx.left, p.y - fx.top);
+  float('♥', p.x - fx.left + 24, p.y - fx.top + 10);
+  hearts(1);
+  later(() => { bodyEl.dataset.squeeze = '0'; if (bodyEl.dataset.mode === 'cuddle') face('happy'); }, 800);
+}
+function eat(kind) {
+  face('surprised');
+  later(() => {
+    face('yum'); boop(); yip(); crumbs(); hearts(1);
+    const p = pupPoint();
+    const fx = $('fx').getBoundingClientRect();
+    float('♥', p.x - fx.left, p.y - fx.top);
+    later(() => { if (bodyEl.dataset.face === 'yum') face('happy'); }, 700);
+  }, 180);
+}
+function fetchBall() {
+  if (bodyEl.dataset.mode !== 'play') return;
+  setStep('throw'); yip();
+  later(() => { setStep('chase'); face('giggle'); boop(); }, 400);
+  later(() => { setStep('back'); face('happy'); hearts(1); chime(); }, 1200);
+  later(() => { if (bodyEl.dataset.mode === 'play') setStep('ready'); }, 1800);
+}
+
+function iconButton(label, svg, on) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = svg;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); on(b); });
+  return b;
+}
+const I = {
+  none: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="10" fill="none" stroke="#c9b6b0" stroke-width="4"/></svg>',
+  bow: '<svg width="36" height="36" viewBox="0 0 36 36"><ellipse cx="11" cy="18" rx="8" ry="6" fill="#ff5f93"/><ellipse cx="25" cy="18" rx="8" ry="6" fill="#ff8fb3"/><circle cx="18" cy="18" r="4" fill="#e23b6a"/></svg>',
+  crown: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M6 26 L10 12 L18 20 L26 10 L30 26 Z" fill="#ffe56a" stroke="#e2b000" stroke-width="2"/></svg>',
+  sunnies: '<svg width="36" height="36" viewBox="0 0 36 36"><rect x="4" y="14" width="12" height="8" rx="3" fill="#2a3340"/><rect x="20" y="14" width="12" height="8" rx="3" fill="#2a3340"/><path d="M16 18 H20" stroke="#2a3340" stroke-width="3"/></svg>',
+  hat: '<svg width="36" height="36" viewBox="0 0 36 36"><polygon points="18,4 30,26 6,26" fill="#7c5cff"/><rect x="4" y="24" width="28" height="6" rx="2" fill="#5b3fd4"/></svg>',
+  flowers: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="10" cy="20" r="5" fill="#ff7aa2"/><circle cx="18" cy="12" r="5" fill="#ffe56a"/><circle cx="26" cy="20" r="5" fill="#b48bff"/></svg>',
+  beanie: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M6 24 Q18 6 30 24 Z" fill="#ff7a7a"/><circle cx="18" cy="8" r="4" fill="#fff"/></svg>',
+  dress: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M12 10 H24 L28 32 H8 Z" fill="#ff5f93"/></svg>',
+  tutu: '<svg width="36" height="36" viewBox="0 0 36 36"><ellipse cx="18" cy="20" rx="14" ry="6" fill="#ff8fbf"/><ellipse cx="18" cy="24" rx="12" ry="5" fill="#ffd6e8"/></svg>',
+  coat: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M8 12 H28 V30 H8 Z" fill="#ffe14a"/><circle cx="18" cy="20" r="3" fill="#fff"/></svg>',
+  pjs: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M8 12 H28 V30 H8 Z" fill="#3d4d9a"/><circle cx="14" cy="18" r="2" fill="#ffe56a"/><circle cx="22" cy="24" r="2" fill="#fff"/></svg>',
+  princess: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M10 12 H26 L30 32 H6 Z" fill="#c9a0ff"/><circle cx="18" cy="22" r="3" fill="#ff8fb8"/></svg>',
+  cape: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M10 10 H26 L30 30 L18 24 L6 30 Z" fill="#e23b4a"/><polygon points="18,14 20,18 24,18 21,21 22,25 18,22 14,25 15,21 12,18 16,18" fill="#ffe56a"/></svg>',
+  candy: '<svg width="36" height="36" viewBox="0 0 36 36"><rect x="12" y="12" width="12" height="12" rx="3" fill="#ff5f93" transform="rotate(20 18 18)"/><path d="M8 14 L14 16 M28 22 L22 20" stroke="#fff" stroke-width="3"/></svg>',
+  pop: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="16" cy="14" r="8" fill="#ff8a3d"/><rect x="20" y="18" width="4" height="14" rx="2" fill="#fff" transform="rotate(20 22 24)"/></svg>',
+  cake: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M10 18 H26 L24 30 H12 Z" fill="#ffd0e4"/><circle cx="18" cy="14" r="5" fill="#fff"/><rect x="17" y="6" width="2" height="6" fill="#ffb3c4"/></svg>',
+  ice: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M12 20 L18 32 L24 20 Z" fill="#f7c9a0"/><circle cx="18" cy="16" r="8" fill="#c9f1ff"/></svg>',
+  apple: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="20" r="10" fill="#ff5f4a"/><rect x="17" y="8" width="3" height="6" fill="#3e9a55"/></svg>',
+  carrot: '<svg width="36" height="36" viewBox="0 0 36 36"><path d="M10 14 L26 18 L16 32 Z" fill="#ff9a3c"/><path d="M14 14 Q18 6 24 12" fill="none" stroke="#3e9a55" stroke-width="3"/></svg>'
+};
+HEADS.forEach(id => {
+  const b = iconButton(id === 'none' ? 'No hat' : id, I[id], btn => {
+    pup.dataset.head = id;
+    document.querySelectorAll('#headRow button').forEach(x => x.classList.remove('on'));
+    btn.classList.add('on');
+    pop(); face('happy'); boop();
+  });
+  if (id === 'none') b.classList.add('on');
+  $('headRow').appendChild(b);
+});
+BODIES.forEach(id => {
+  const b = iconButton(id === 'none' ? 'No outfit' : id, I[id], btn => {
+    pup.dataset.body = id;
+    document.querySelectorAll('#bodyRow button').forEach(x => x.classList.remove('on'));
+    btn.classList.add('on');
+    pop(); face('giggle'); boop(); hearts(0);
+  });
+  if (id === 'none') b.classList.add('on');
+  $('bodyRow').appendChild(b);
+});
+TREATS.forEach(([id, color]) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.treat = id;
+  b.innerHTML = I[id];
+  b.style.background = color;
+  b.setAttribute('aria-label', id);
+  let drag = null;
+  b.addEventListener('pointerdown', e => {
+    if (bodyEl.dataset.mode !== 'feed') return;
+    unlock(); e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  b.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 8) drag.moved = true;
+    b.style.transform = `translate(${dx}px, ${dy}px)`;
+  });
+  const up = e => {
+    if (!drag) return;
+    const mouth = $('mouth').getBoundingClientRect();
+    const near = Math.hypot(e.clientX - (mouth.left + mouth.width / 2), e.clientY - (mouth.top + mouth.height / 2)) < 90;
+    b.style.transform = '';
+    const moved = drag.moved;
+    drag = null;
+    if (!moved || near) eat(id);
+    else pop();
+  };
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', () => { b.style.transform = ''; drag = null; });
+  $('tray').appendChild(b);
+});
+
+document.querySelectorAll('#dock button').forEach(btn => {
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    unlock();
+    const mode = btn.dataset.mode;
+    if (mode === 'cuddle') { setMode('cuddle'); return; }
+    if (bodyEl.dataset.mode === mode && mode === 'play') { fetchBall(); return; }
+    if (bodyEl.dataset.mode === mode && mode === 'bath') {
+      const r = $('stage').getBoundingClientRect();
+      bubbleAt(e.clientX - r.left, e.clientY - r.top);
+      pop(); return;
+    }
+    setMode(mode);
+    pop();
+  });
+});
+$('ball').addEventListener('pointerdown', e => { e.preventDefault(); unlock(); fetchBall(); });
+let hold = null;
+$('puppy').addEventListener('pointerdown', e => {
+  unlock(); e.preventDefault();
+  hold = { id: e.pointerId, t: performance.now(), cuddled: false };
+  try { $('puppy').setPointerCapture(e.pointerId); } catch (err) {}
+});
+$('puppy').addEventListener('pointermove', e => {
+  if (!hold || e.pointerId !== hold.id || hold.cuddled) return;
+  if (performance.now() - hold.t > 260) { hold.cuddled = true; cuddle(); }
+});
+function releasePup(e) {
+  if (!hold || (e && e.pointerId != null && e.pointerId !== hold.id)) return;
+  const cuddled = hold.cuddled;
+  hold = null;
+  if (!cuddled && bodyEl.dataset.mode !== 'sleep') {
+    boop(); yip(); face('giggle');
+    const p = pupPoint();
+    const fx = $('fx').getBoundingClientRect();
+    float('♥', p.x - fx.left, p.y - fx.top);
+    later(() => { if (bodyEl.dataset.face === 'giggle' && bodyEl.dataset.mode !== 'sleep') face('happy'); }, 500);
+  }
+  if (bodyEl.dataset.mode === 'sleep' && !cuddled) setMode('idle');
+}
+$('puppy').addEventListener('pointerup', releasePup);
+$('puppy').addEventListener('pointercancel', releasePup);
+
+function paintMute() {
+  $('mute').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  $('mute').setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
+  $('mute').classList.toggle('on', muted);
+  $('waves').style.display = muted ? 'none' : '';
+}
+$('mute').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  muted = !muted;
+  try { localStorage.setItem('puppy.mute', muted ? '1' : '0'); } catch (err) {}
+  unlock(); if (!muted) chime();
+  paintMute();
+});
+paintMute();
+hearts(2);
+document.querySelector('#dock button[data-mode="dress"]').classList.remove('on');
+
+window.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+<script>
+fetch('version.json').then(r => r.ok ? r.json() : null).then(d => {
+  const el = document.getElementById('build');
+  if (!el || !d || !d.version) return;
+  const staging = location.pathname.indexOf('/staging/') !== -1 || /\/staging$/.test(location.pathname);
+  el.textContent = (staging ? 'STAGING · ' : '') + d.version;
+  el.hidden = false;
+  if (staging) {
+    document.documentElement.classList.add('has-staging');
+    if (!document.getElementById('stagingBanner')) {
+      const bar = document.createElement('div');
+      bar.id = 'stagingBanner';
+      bar.textContent = 'Staging preview';
+      bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:30;text-align:center;font:800 12px/28px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1d2a38;background:#f2b632;box-shadow:0 2px 0 #c98f14');
+      document.body.prepend(bar);
+    }
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>
